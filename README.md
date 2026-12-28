@@ -55,6 +55,21 @@ cmake --preset mingw-debug -DPython3_EXECUTABLE=$HOME/.venvs/stars/bin/python
 
 On Debian or Ubuntu, install `python3-yaml`.
 
+On Windows, install [MSYS2](https://www.msys2.org/) and, in its MINGW64 shell,
+the build dependencies:
+
+```sh
+pacman -S mingw-w64-x86_64-{gcc,cmake,ninja,python,python-yaml}
+```
+
+Build from that shell, or from PowerShell with the tools on PATH:
+
+```powershell
+$env:Path = "C:\msys64\mingw64\bin;$env:Path"
+```
+
+If CMake picks a Python without PyYAML, pass `-DPython3_EXECUTABLE=` as above.
+
 From the project directory:
 
 ```sh
