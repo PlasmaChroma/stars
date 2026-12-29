@@ -36,6 +36,21 @@
     <div id="portrait"><canvas id="planet"></canvas><div><h1 id="name"></h1><span id="owner"></span></div></div>
     <div id="intel"></div>
     <div id="stats"></div>
+    <div id="survey" hidden>
+      <details id="conditions" open>
+        <summary>
+          <span>Habitability</span>
+          <span class="track" id="fitBar"></span>
+          <b id="fitValue"></b>
+        </summary>
+        <div id="environment"></div>
+        <div class="legend"><span>◆ Planet</span><span>│ Race ideal</span></div>
+      </details>
+      <div id="seams">
+        <div class="mineral-head"><span>Concentration</span><span id="stockLabel">On hand</span></div>
+        <div id="grades"></div>
+      </div>
+    </div>
     <div id="colony" hidden>
       <div id="population"></div><progress id="growth" aria-label="Population capacity"></progress>
       <select id="policy" aria-label="Colony policy">

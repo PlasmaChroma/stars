@@ -91,6 +91,7 @@ function line(parent, left, right, tint) {
 
 const researchButtons = document.querySelectorAll("[data-field]");
 const materials = ["Ironium", "Boranium", "Germanium"];
+const mineralColors = ["#70c2ff","#83e887","#ffcf70"];
 const buildings = {mine:"Mine",factory:"Factory",defense:"SDI"};
 $("yard").onclick = () => { $("works").showModal(); update(); };
 $("done").onclick = () => $("works").close();
@@ -111,7 +112,7 @@ function production(p, live) {
     materials.forEach((name,i)=>{
         const rate = p.yieldRates ? "+"+p.yieldRates[i].toFixed(2)+"/s" : "Idle";
         line($("deposits"),name+"  "+p.concentration[i]+"%",Math.floor(p.minerals[i])+" kt   "+rate,
-             ["#70c2ff","#83e887","#ffbf78"][i]);
+             mineralColors[i]);
     });
     $("labor").textContent = p.shipRate ? (5*p.shipRate).toFixed(2)+" work/s · Staff for "+p.operators+
         " mines and "+p.operators+" factories" : "No active industry";
@@ -141,6 +142,61 @@ function production(p, live) {
     }
 }
 
+// Keep a common 0–100 scale across worlds. Stocks change every tick,
+// independently of the deposit concentrations.
+function surveyRow(parent, name) {
+    const row = document.createElement("div");
+    row.className = "survey-row";
+    const label = document.createElement("span"), track = document.createElement("span");
+    const value = document.createElement("b"), stock = document.createElement("span");
+    label.textContent = name;
+    track.className = "track";
+    stock.className = "stock";
+    row.append(label,track,value,stock);
+    $(parent).append(row);
+    return {row,track,value,stock};
+}
+
+const conditions = ["Gravity","Temperature","Radiation"].map(name=>surveyRow("environment",name));
+const deposits = materials.map((name,i)=>{
+    const entry = surveyRow("grades",name);
+    entry.row.style.setProperty("--bar",mineralColors[i]);
+    return entry;
+});
+
+function surveyPanel(p, owned) {
+    $("survey").hidden = p.unknown || p.habitat == null;
+    if ($("survey").hidden) return;
+    const hasAxes = Boolean(game.race && p.env);
+    $("conditions").classList.toggle("simple",!hasAxes);
+    $("conditions").querySelector("summary").tabIndex = hasAxes ? 0 : -1;
+    $("environment").hidden = !hasAxes;
+    $("fitValue").textContent = p.habitat+"%";
+    $("fitBar").style.setProperty("--amount",p.habitat+"%");
+    $("conditions").style.setProperty("--bar",p.habitat>=70 ? "#63ebce" :
+        p.habitat>=40 ? "#ffca72" : "#ff877b");
+    if (hasAxes) conditions.forEach(({row,track,value},i)=>{
+        const actual = p.env[i], ideal = game.race.ideal[i];
+        row.title = row.firstChild.textContent+" · Planet "+actual+" / Race ideal "+ideal;
+        track.style.setProperty("--amount",actual+"%");
+        track.style.setProperty("--ideal",ideal+"%");
+        value.textContent = actual;
+        value.setAttribute("aria-label","Planet "+actual+", race ideal "+ideal);
+    });
+    $("seams").hidden = !p.concentration;
+    if (!p.concentration) return;
+    const stocked = owned && p.minerals;
+    $("stockLabel").textContent = stocked ? "On hand" : "Stock";
+    deposits.forEach(({row,track,value,stock},i)=>{
+        const grade = p.concentration[i]+"%";
+        track.style.setProperty("--amount",grade);
+        value.textContent = grade;
+        stock.textContent = stocked ? Math.floor(p.minerals[i]).toLocaleString()+" kt" : "—";
+        row.title = materials[i]+" · "+grade+" concentration"+
+            (stocked && p.yieldRates ? " · Mining "+p.yieldRates[i].toFixed(2)+" kt/s" : "");
+    });
+}
+
 function economy(p, live) {
     $("empire").hidden = false;
     const seat = game.seat;
@@ -149,7 +205,7 @@ function economy(p, live) {
     if (!game.race || p.owner===seat) {
         $("colony").hidden = false;
         const limit = p.habitat + 15 * (game.tech[p.owner]?.biology || 0);
-        $("population").textContent = Math.floor(p.population)+"M / "+limit+"M  ·  "+p.habitat+"% habitat";
+        $("population").textContent = Math.floor(p.population)+"M / "+limit+"M people";
         $("growth").max = limit;
         $("growth").value = p.population;
         $("policy").hidden = p.owner !== seat;
@@ -216,6 +272,7 @@ function update() {
     $("ore").textContent = "◆ " + Math.floor(stock[seat]) + " ORE";
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;
+    surveyPanel(p, owned);
     if (game.tech) economy(p, live);
     if (game.builds && (!game.race || owned)) production(p, live);
     else if (game.race) {
@@ -226,6 +283,8 @@ function update() {
     $("owner").style.color = color(p);
     $("owner").textContent = (houses[p.owner] || "Independent") + (p.capital ? " • Capital" : "");
     $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>+${p.ore}</b>Base ore</span><span><b>${p.level}/2</b>Forges</span>`;
+    if (owned && game.race) $("stats").insertAdjacentHTML("beforeend",
+        `<span title="Fuel capacity 200"><b>${Math.floor(p.fuel)}</b>Fuel</span>`);
     $("forge").disabled = !live || !owned || p.level === 2 || stock[seat] < game.price;
     $("forge").textContent = p.level === 2 ? "Fully upgraded" : "Build forge  ·  30 ore";
     $("forge").title = "Adds 0.45 base ships/s";
@@ -584,9 +643,7 @@ function expeditionPanel(a,b,p,live) {
     $("refit").disabled = !lobby && !live;
     $("colony").hidden = !own;
     $("forge").hidden = $("rally").hidden = !own;
-    $("intel").textContent = p.unknown ? "Send a scout to reveal nearby worlds." :
-        "Gravity / Temp / Rad  "+p.env.join(" · ")+"\n"+
-        (own ? Math.floor(p.fuel)+" / 200 fuel" : "Fit "+p.habitat+"% · Fe/B/Ge "+p.concentration.join("/")+"%");
+    $("intel").textContent = p.unknown ? "Send a scout to reveal nearby worlds." : "";
     if (!own) {
         $("owner").textContent = p.unknown ? "Uncharted" : p.owner<0 ? "Uninhabited" :
             game.houses[p.owner]+(p.capital ? " · Capital" : "");

@@ -8,6 +8,10 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- Frontier's sidebar shows habitability and mineral concentration bars.
+  Expedition compares planetary conditions with race ideals. Owned worlds
+  show stored minerals alongside their deposit percentages.
+
 - Frontier fleet lines run from the moving ship to its destination.
   The full course preview clears after launch.
 

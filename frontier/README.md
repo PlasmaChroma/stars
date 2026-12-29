@@ -124,6 +124,12 @@ Fleets already in flight keep their scheduled arrival on the simulation clock.
 
 ## Planetary production
 
+In **System Intel**, the habitability bar shows how well the planet suits
+your race in Expedition. Expand it to compare white planet diamonds with
+green race ideals for gravity, temperature and radiation. Each mineral bar
+uses a fixed 0–100% scale. The adjacent stock figure is the amount stored
+on your colony in kilotons. A dash means the stock is unavailable.
+
 Select a world and open **Production**. The three percentages are local
 mineral concentrations. A staffed mine on a 60% ironium deposit produces
 0.6 kt per simulation second before policy modifiers. Mining doubles
