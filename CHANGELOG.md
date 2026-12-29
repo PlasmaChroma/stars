@@ -8,6 +8,10 @@ produce different results from a 2.6j host for the same turn.
 
 ### Added
 
+- [Frontier](frontier/README.md) is an experimental real-time conquest mode
+  with a browser map, solo AI opponents and private LAN matches. It uses
+  Stars! map reports and leaves classic turns and saves unchanged.
+
 - The mouse wheel zooms the scanner at the cursor, one zoom level a notch;
   Ctrl+wheel (a touchpad pinch) zooms too. The tilt wheel and Shift+wheel
   scroll the scanner sideways.

@@ -1,0 +1,367 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("space"), ctx = canvas.getContext("2d");
+const palette = ["#63f6db","#ff856f","#bc9aff","#ffd17a"];
+const params = new URLSearchParams(location.hash.slice(1));
+let key = params.get("key") || params.get("join");
+let game, source, target, focus, drag, busy = false, received;
+let width, height, scale, zoom, cx, cy, background, painted;
+let noticeUntil = 0, sequence = 0, applied = 0;
+const color = p => palette[p.owner] || "#99b8cd";
+const world = id => game.worlds[id];
+const stamp = seconds => [Math.floor(seconds/60),Math.floor(seconds%60)]
+    .map(n => String(n).padStart(2,"0")).join(":");
+
+function message(text) {
+    $("toast").textContent = text;
+    noticeUntil = performance.now() + 3000;
+}
+
+async function command(action, args = {}) {
+    if (busy) {
+        if (action !== "state") message("Waiting for server. Try again.");
+        return;
+    }
+    const request = ++sequence;
+    busy = action !== "state";
+    try {
+        const response = await fetch("/command", {
+            method:"POST", headers:{"X-Key":key}, body:JSON.stringify({action,...args}),
+            signal:AbortSignal.timeout(3500)
+        });
+        const data = await response.json();
+        if (data.error) {
+            message(data.error);
+            return;
+        }
+        if (request < applied) return;
+        applied = request;
+        const first = !game;
+        const rematch = game?.phase === "over" && data.phase !== "over";
+        game = data;
+        received = performance.now();
+        if (first) {
+            key = data.key;
+            history.replaceState(null,"","#key=" + key);
+            document.documentElement.style.setProperty("--accent",palette[game.seat]);
+            resize();
+        }
+        if (first || rematch) select(game.homes[game.seat]);
+        if (action === "send") message("Fleet dispatched");
+        update();
+    } catch (error) {
+        message("Connection lost. Check the Frontier server.");
+        console.error(error);
+    } finally {
+        if (action !== "state") busy = false;
+    }
+}
+
+function select(id, targeting = false) {
+    focus = id;
+    if (world(id).owner === game.seat && !targeting) {
+        source = id;
+        target = null;
+    } else if (id !== source) {
+        target = id;
+    }
+    update();
+}
+
+function line(parent, left, right, tint) {
+    const row = document.createElement("div");
+    row.className = "line";
+    row.style.color = tint;
+    row.textContent = left;
+    const value = document.createElement("span");
+    value.textContent = right;
+    row.append(value);
+    parent.append(row);
+    return row;
+}
+
+function update() {
+    const {seat,phase,worlds,stock,houses} = game;
+    const live = phase === "live", lobby = phase === "lobby";
+    $("start").hidden = seat !== 0;
+    $("start").textContent = {lobby:"Start match",paused:"Resume",live:"Pause",over:"Rematch"}[phase];
+    $("invite").hidden = seat !== 0 || !lobby;
+    $("clock").textContent = phase.toUpperCase() + " " + stamp(game.time);
+    $("ore").textContent = "◆ " + Math.floor(stock[seat]) + " ORE";
+    const p = world(focus), a = world(source), b = world(target);
+    const owned = p.owner === seat;
+    $("name").textContent = p.name;
+    $("owner").style.color = color(p);
+    $("owner").textContent = (houses[p.owner] || "Independent") + (p.capital ? " • Capital" : "");
+    $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>+${p.ore}</b>Ore / 5s</span><span><b>${p.level}/2</b>Forges</span>`;
+    $("forge").disabled = !live || !owned || p.level === 2 || stock[seat] < game.price;
+    $("forge").textContent = p.level === 2 ? "Fully upgraded" : "Build forge  ·  30 ore";
+    $("forge").title = "Adds 0.45 ships/s and 6 ly/s launch speed";
+    const rally = world(game.rally[seat]);
+    $("rally").disabled = !live || !owned;
+    $("rally").textContent = rally === p ? "Cancel rally" : "Rally here";
+    $("rally").title = "Every 12s colonies with 12+ ships send half here. Capitals stay on guard.";
+    $("supply").textContent = rally ? "Rally → "+rally.name+" · "+Math.ceil(game.supply-game.time)+"s" : "";
+    if (painted !== p.id + color(p)) portrait(p);
+    const share = Number($("share").value);
+    const count = Math.min(Math.floor(a.ships)-1,Math.floor(a.ships*share/100));
+    $("percent").textContent = share + "%";
+    const valid = a.owner === seat;
+    $("route").textContent = !valid ? "Select a world you control." :
+        a.name + " → " + (b ? b.name : "Choose a destination");
+    $("send").disabled = !live || !valid || count < 1 || !b;
+    const eta = b && Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(24+6*a.level));
+    $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${eta}s` : "Launch fleet";
+    $("houses").replaceChildren();
+    houses.forEach((house,i) => {
+        const owned = worlds.filter(p => p.owner === i);
+        const tag = i === seat ? "YOU" : i < game.humans ? "P"+(i+1) : "AI";
+        line($("houses"), house+"  / "+tag, owned.length+(owned.length===1?" world":" worlds")+"   ✧ "+owned.filter(p=>p.capital).length, palette[i]);
+    });
+    $("feed").replaceChildren();
+    for (const [time,i,id] of game.events) {
+        line($("feed"), stamp(time)+"  "+houses[i], world(id).name,palette[i]).onclick = () => center(id);
+    }
+    if (performance.now() > noticeUntil) {
+        $("toast").textContent = {
+            lobby:seat === 0 ? "Invite friends or start solo against AI" : "Waiting for the host to start",
+            live:game.time < 9 ? "Select a target, then launch. Shift-click to reinforce." : "",
+            paused:"Simulation paused",
+            over:houses[game.winner]+" controls all capitals"
+        }[phase];
+    }
+}
+
+// Seeded background and planet textures stay fixed as ships move.
+function random(seed) {
+    return () => ((seed = Math.imul(1664525,seed)+1013904223 >>> 0) / 4294967296);
+}
+
+function glow(c,x,y,r,tint) {
+    const g = c.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,tint);
+    g.addColorStop(1,tint.slice(0,7)+"00");
+    c.fillStyle = g;
+    c.fillRect(x-r,y-r,r*2,r*2);
+}
+
+function portrait(p) {
+    painted = p.id + color(p);
+    const c = $("planet").getContext("2d"), rand = random(p.id+7);
+    c.canvas.width = c.canvas.height = 180;
+    glow(c,90,90,90,color(p)+"aa");
+    c.save();
+    c.translate(90,90);
+    c.rotate(-.32);
+    c.beginPath();
+    c.arc(0,0,70,0,Math.PI*2);
+    c.clip();
+    c.fillStyle = color(p);
+    c.fillRect(-70,-70,140,140);
+    for (let i=0; i<260; i++) {
+        c.strokeStyle = rand()>.4 ? "#08193620" : "#ffffff28";
+        c.lineWidth = rand()*8;
+        const y = rand()*150-75;
+        c.beginPath();
+        c.moveTo(-75,y);
+        c.quadraticCurveTo(rand()*80-40,y+rand()*36,75,y);
+        c.stroke();
+    }
+    const g = c.createRadialGradient(-42,-42,4,-26,-28,95);
+    g.addColorStop(0,"#ffffff77");
+    g.addColorStop(.45,"#07101f22");
+    g.addColorStop(.86,"#030916f8");
+    g.addColorStop(1,"#10213a");
+    c.fillStyle = g;
+    c.fillRect(-70,-70,140,140);
+    c.restore();
+}
+
+function resize() {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    const ratio = devicePixelRatio;
+    canvas.width = width*ratio;
+    canvas.height = height*ratio;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    background = document.createElement("canvas");
+    background.width = width;
+    background.height = height;
+    const c = background.getContext("2d"), rand = random(27);
+    c.fillStyle = "#040914";
+    c.fillRect(0,0,width,height);
+    for (let i=0;i<350;i++) {
+        const x = rand()*width;
+        const y = height*(.76-.58*x/width + .16*Math.sin(x/170)+rand()*.32-.16);
+        glow(c,x,y,rand()*200+10, i%3 ? "#14698a0b" : "#7848bc12");
+    }
+    for (let i=0;i<width*height/420;i++) {
+        c.fillStyle = "rgba(188,218,255,"+rand()*.62+")";
+        c.fillRect(rand()*width,rand()*height,rand()*1.6,1);
+    }
+    if (game) fit();
+}
+
+function fit() {
+    const xs = game.worlds.map(p=>p.x), ys = game.worlds.map(p=>p.y);
+    cx = (Math.min(...xs)+Math.max(...xs))/2;
+    cy = (Math.min(...ys)+Math.max(...ys))/2;
+    scale = Math.min((width-110)/(Math.max(...xs)-Math.min(...xs)),
+                     (height-150)/(Math.max(...ys)-Math.min(...ys)));
+    zoom = Math.max(.05,scale);
+}
+
+function center(id) {
+    cx = world(id).x;
+    cy = world(id).y;
+    zoom = scale*2.5;
+    select(id);
+}
+const screenX = p => width/2+(p.x-cx)*zoom;
+const screenY = p => height/2-(p.y-cy)*zoom;
+function magnify(factor,x=width/2,y=height/2) {
+    const old = zoom;
+    zoom = Math.max(scale*.65,Math.min(scale*8,zoom*factor));
+    cx += (x-width/2)*(1/old-1/zoom);
+    cy -= (y-height/2)*(1/old-1/zoom);
+}
+
+function path(a,b,tint) {
+    ctx.strokeStyle = tint;
+    ctx.beginPath();
+    ctx.moveTo(screenX(a),screenY(a));
+    ctx.lineTo(screenX(b),screenY(b));
+    ctx.stroke();
+}
+function ring(x,y,r,tint) {
+    ctx.strokeStyle = tint;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.stroke();
+}
+
+function draw(now) {
+    requestAnimationFrame(draw);
+    if (!game) return;
+    ctx.drawImage(background,0,0);
+    const time = game.time + (game.phase==="live" ? Math.min(.35,(now-received)/1000) : 0);
+    ctx.setLineDash([4,5]);
+    for (const f of game.fleets) path(world(f.source),world(f.target),color(f)+"70");
+    if (world(target)) path(world(source),world(target),"#fff5b7");
+    ctx.setLineDash([]);
+    for (const p of game.worlds) {
+        const x = screenX(p), y = screenY(p);
+        if (x < -70 || y < -40 || x > width+70 || y > height+40) continue;
+        const selected = p.id===focus || p.id===source;
+        const tint = color(p), owned = p.owner>=0;
+        const radius = p.capital ? 7 : owned ? 4.5 : 1.4+p.ore*.52;
+        glow(ctx,x,y,radius*5,tint+(owned?"aa":"58"));
+        ctx.fillStyle = owned ? tint : "#b6cfde";
+        ctx.beginPath();
+        ctx.arc(x,y,radius,0,Math.PI*2);
+        ctx.fill();
+        if (p.capital) {
+            ring(x,y,11,tint);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(x-1,y-1,2,2);
+        }
+        if (p.id===game.rally[game.seat]) {
+            ctx.strokeStyle = tint;
+            ctx.strokeRect(x-10,y-10,20,20);
+        }
+        if (selected) ring(x,y,15+Math.sin(now/260)*1.4,p.id===source?palette[game.seat]:"#ffe89d");
+        if (selected || p.capital || zoom>scale*1.85 || owned) {
+            const label = (selected || p.capital || zoom>scale*1.85 ? p.name+"  " : "") + Math.floor(p.ships);
+            ctx.font = "bold 12px system-ui";
+            ctx.textAlign = "center";
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#06101e";
+            ctx.strokeText(label,x,y+27);
+            ctx.lineWidth = 1;
+            ctx.fillStyle = selected ? "white" : tint;
+            ctx.fillText(label,x,y+27);
+        }
+    }
+    for (const f of game.fleets) {
+        const a = world(f.source), b = world(f.target);
+        const t = Math.min(1,(time-f.start)/(f.end-f.start));
+        ctx.save();
+        ctx.translate(screenX(a)*(1-t)+screenX(b)*t,screenY(a)*(1-t)+screenY(b)*t);
+        ctx.rotate(Math.atan2(a.y-b.y,b.x-a.x));
+        glow(ctx,-6,0,13,color(f));
+        ctx.fillStyle = color(f);
+        ctx.beginPath();
+        ctx.moveTo(8,0);
+        ctx.lineTo(-6,-5);
+        ctx.lineTo(-3,0);
+        ctx.lineTo(-6,5);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+
+function nearest(x,y) {
+    let best, limit = 16;
+    for (const p of game.worlds) {
+        const d = Math.hypot(x-screenX(p),y-screenY(p));
+        if (d < limit) { best = p; limit = d; }
+    }
+    return best;
+}
+canvas.onpointerdown = e => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = {x:e.offsetX,y:e.offsetY,cx,cy};
+};
+canvas.onpointermove = e => {
+    if (!game) return;
+    const x=e.offsetX, y=e.offsetY;
+    const p = !drag && nearest(x,y);
+    $("tip").textContent = p ? p.name+" · "+Math.floor(p.ships)+" ships · "+p.ore+" ore" : "";
+    $("tip").style.left = Math.max(0,Math.min(width-260,x+14))+"px";
+    $("tip").style.top = Math.max(0,y-44)+"px";
+    if (drag) {
+        cx = drag.cx - (x-drag.x)/zoom;
+        cy = drag.cy + (y-drag.y)/zoom;
+    }
+};
+canvas.onpointerup = e => {
+    if (game && drag && Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<5) {
+        const p = nearest(e.offsetX,e.offsetY);
+        if (p) {
+            select(p.id, e.shiftKey);
+        }
+    }
+    drag = null;
+};
+canvas.onpointercancel = () => drag=null;
+canvas.onpointerleave = () => $("tip").textContent="";
+canvas.onwheel = e => {e.preventDefault(); magnify(Math.exp(-e.deltaY*.001),e.offsetX,e.offsetY);};
+$("fit").onclick = fit;
+$("home").onclick = () => center(game.homes[game.seat]);
+$("plus").onclick = () => magnify(1.4);
+$("minus").onclick = () => magnify(1/1.4);
+$("share").oninput = update;
+$("send").onclick = () => command("send",{source,target,share:Number($("share").value)});
+$("rally").onclick = () => command("rally",{source:focus});
+$("forge").onclick = () => command("forge",{source:focus});
+$("start").onclick = () => command({lobby:"start",over:"reset"}[game.phase] || "pause");
+$("invite").onclick = () => {
+    $("url").value = location.origin+"/#join="+game.invite;
+    $("local").textContent = location.hostname==="127.0.0.1" ? "Local only. For LAN play launch with --bind and your LAN address." : "";
+    $("link").showModal();
+    $("url").select();
+};
+$("copy").onclick = async () => {
+    $("url").select();
+    try {await navigator.clipboard.writeText($("url").value);}
+    catch {document.execCommand("copy");}
+};
+$("close").onclick = () => $("link").close();
+window.onresize = resize;
+requestAnimationFrame(draw);
+if (key) {
+    command(params.has("join")?"join":"state").then(() => {
+        if (game) setInterval(()=>command("state"),300);
+    });
+} else message("Open the private link from the server terminal.");

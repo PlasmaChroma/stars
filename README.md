@@ -1,5 +1,8 @@
 # Stars!
 
+Try [Frontier](frontier/README.md), an experimental real-time conquest mode
+for solo or LAN play on a Stars! galaxy.
+
 ![meme](docs/images/windows10stars.jpg)
 
 Stars! 4X game rebuilt from decompiled C sources using a custom [stars-asm](https://github.com/sirgwain/stars-asm/tree/main) win16 disassembler the decompiler.

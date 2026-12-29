@@ -1,0 +1,136 @@
+"""One private Frontier match per process, for solo or trusted LAN play."""
+
+import argparse
+import csv
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+
+from game import Game, HOUSES
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+HOST = ROOT / "dist/host-release/bin/stars-host"
+
+
+def read_map(path):
+    with path.open(encoding="cp1252", newline="") as src:
+        rows = csv.reader(src, delimiter="\t")
+        next(rows)
+        return [(int(x), int(y), name) for _, x, y, name in rows]
+
+
+def generate(host, seed):
+    # Only run the native loader on bundled inputs, never client uploads.
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        shutil.copyfile(ROOT / "tests/scaffold/fixtures/newgame/tiny/humanoid.r1",
+                        work / "human.r1")
+        definition = (f"Frontier\n1 1 1 {seed}\n0 0 0 0 0 1 0\n1\nhuman.r1\n"
+                      + "0\n" * 8 + "game.xy\n")
+        (work / "game.def").write_text(definition)
+        for flags in ([f"-s{seed}", "-a", "game.def"], ["-dm", "game.m1"]):
+            subprocess.run([host, *flags], cwd=work, check=True, timeout=30)
+        return read_map(work / "game.map")
+
+
+class Room:
+    def __init__(self, rows):
+        self.rows = rows
+        self.game = Game(rows)
+        self.invite = secrets.token_urlsafe(18)
+        self.keys = [secrets.token_urlsafe(24)]
+        self.lock = threading.Lock()
+
+    def request(self, key, data):
+        with self.lock:
+            game = self.game
+            if key == self.invite and data == {"action": "join"}:
+                if game.phase != "lobby" or game.humans >= len(HOUSES):
+                    raise ValueError("Lobby full or already started")
+                key = secrets.token_urlsafe(24)
+                self.keys.append(key)
+                game.humans += 1
+            if key not in self.keys:
+                raise ValueError("Open your private command link")
+            seat = self.keys.index(key)
+            if data.get("action") == "reset" and seat == 0 and game.phase == "over":
+                self.game = game = Game(self.rows)
+                game.humans = len(self.keys)
+            elif data.get("action") not in ("state", "join"):
+                game.order(seat, data.get("action"), data.get("source"),
+                           data.get("target"), data.get("share"))
+            return json.dumps(dict(game.snapshot(), seat=seat, key=key,
+                                   invite=self.invite if seat == 0 else None)).encode()
+
+    def run(self):
+        while True:
+            time.sleep(.1)
+            with self.lock:
+                self.game.tick(.1)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(4)
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, body, mime, status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        assets = {"/": ("index.html", "text/html"), "/game.js": ("game.js", "text/javascript"),
+                  "/style.css": ("style.css", "text/css")}
+        if self.path not in assets:
+            return self.send_error(404)
+        name, mime = assets[self.path]
+        self.reply((HERE / name).read_bytes(), mime)
+
+    def do_POST(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if self.path != "/command" or not 0 < length <= 512:
+                raise ValueError("Invalid request")
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError("Expected an order")
+            result = self.server.room.request(self.headers.get("X-Key"), data)
+        except ValueError as err:
+            return self.reply(json.dumps(dict(error=str(err))).encode(), "application/json", 400)
+        self.reply(result, "application/json")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bind", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--host", type=Path, default=HOST.with_suffix(".exe") if os.name == "nt" else HOST)
+    parser.add_argument("--map", type=Path, help="Stars! -dm report")
+    parser.add_argument("--seed", type=int, default=12345)
+    args = parser.parse_args()
+    if not 1 <= args.seed <= 32767:
+        parser.error("seed must be 1..32767")
+    rows = read_map(args.map) if args.map else generate(args.host.resolve(), args.seed)
+    if len(set((x, y) for x, y, _ in rows)) < 4:
+        parser.error("Need at least four distinct worlds")
+    with ThreadingHTTPServer((args.bind, args.port), Handler) as server:
+        server.room = Room(rows)
+        threading.Thread(target=server.room.run, daemon=True).start()
+        print(f"Private command link: http://{args.bind}:{server.server_port}/#key={server.room.keys[0]}", flush=True)
+        server.serve_forever()

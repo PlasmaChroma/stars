@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stars! • Frontier</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="game.js"></script>
+</head>
+<body>
+<header>
+  <svg width="42" height="42" viewBox="-25 -25 50 50" fill="none" stroke="currentColor">
+    <circle r="17"/><path d="M-24 0L-5 -4L0 -24L5 -4L24 0L5 4L0 24L-5 4Z" fill="currentColor"/>
+    <circle r="4" fill="#07101a"/>
+  </svg>
+  <strong>FRONTIER</strong><small>STARS! &nbsp; / &nbsp; LIVE COMMAND</small>
+  <div class="spacer"></div>
+  <span id="ore"></span><span id="clock"></span>
+  <button id="invite" hidden>Invite</button><button id="start" hidden>Start match</button>
+</header>
+<main>
+  <canvas id="space" aria-label="Galaxy map"></canvas>
+  <div id="tools"><button id="home">⌂ Home</button><button id="fit">Fit</button><button id="minus">−</button><button id="plus">+</button></div>
+  <div id="hint">Drag to pan &nbsp; · &nbsp; Scroll to zoom</div>
+  <div id="toast" role="status"></div>
+  <div id="tip"></div>
+</main>
+<aside>
+  <section>
+    <label>01 &nbsp; / &nbsp; SYSTEM INTEL</label>
+    <div id="portrait"><canvas id="planet"></canvas><div><h1 id="name"></h1><span id="owner"></span></div></div>
+    <div id="stats"></div>
+    <div class="row"><button id="forge">Build forge</button><button id="rally">Rally here</button></div>
+    <div id="supply"></div>
+  </section>
+  <section>
+    <label>02 &nbsp; / &nbsp; FLEET ORDERS</label>
+    <p id="route"></p>
+    <div class="row"><input type="range" min="5" max="100" value="60" step="5" id="share" aria-label="Fleet share"><output id="percent"></output></div>
+    <button id="send" class="primary">Launch</button>
+  </section>
+  <section>
+    <label>03 &nbsp; / &nbsp; DOMINION</label>
+    <p>Hold all four capitals to win.</p>
+    <div id="houses"></div>
+  </section>
+  <section><label>04 &nbsp; / &nbsp; CAPTURES</label><div id="feed"></div></section>
+</aside>
+<dialog id="link"><label>PRIVATE LOBBY</label><h2>Invite commanders</h2>
+<p>Share on a trusted LAN before starting. Each new guest takes an AI seat. Keep your own address private.</p>
+<input id="url" readonly aria-label="Guest link"><p id="local"></p>
+<button id="copy">Copy link</button> <button id="close">Done</button></dialog>
+</body>
+</html>
