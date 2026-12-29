@@ -129,3 +129,13 @@ aside section:first-child{padding-block:14px}
   #forge{flex:1.5}#rally{flex:1}
   #production{font-size:10px}
 }
+
+#save{float:right;font:11px monospace;line-height:19px}
+#standings{width:420px;padding:clamp(14px,4vw,24px)}
+#scoreTitle{margin:0}
+#standings table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+#standings th,#standings td{border-bottom:1px solid #314459;padding:10px 0}
+#standings th:first-child,#standings td:first-child{text-align:left}
+#standings th,#visibility{color:var(--muted);font-size:12px}
+#visibility{margin:14px 0 0}
+@media(min-width:1041px) and (max-width:1200px){header{gap:9px;padding:0 12px}header button{padding:8px}}

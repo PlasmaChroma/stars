@@ -17,7 +17,9 @@
   <div class="spacer"></div>
   <button id="profile" hidden>Race</button>
   <button id="designer" hidden>Shipyard</button>
-  <button id="empire" hidden>Empire</button><span id="ore"></span><span id="clock"></span>
+  <button id="empire" hidden>Empire</button>
+  <button id="score" aria-haspopup="dialog" aria-controls="standings" hidden>Score</button>
+  <span id="ore"></span><span id="clock"></span>
   <select id="pace" aria-label="Simulation speed" hidden>
     <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option>
   </select>
@@ -32,7 +34,7 @@
 </main>
 <aside>
   <section>
-    <label>01 &nbsp; / &nbsp; SYSTEM INTEL</label>
+    <label>01 &nbsp; / &nbsp; SYSTEM INTEL</label> <output id="save"></output>
     <div id="portrait"><canvas id="planet"></canvas><div><h1 id="name"></h1><span id="owner"></span></div></div>
     <div id="intel"></div>
     <div id="stats"></div>
@@ -80,14 +82,20 @@
     <div class="row"><input type="range" min="5" max="100" value="60" step="5" id="share" aria-label="Fleet share"><output id="percent"></output></div>
     <button id="send" class="primary">Launch</button>
   </section>
-  <section>
-    <label>03 &nbsp; / &nbsp; DOMINION</label> <output id="save"></output>
-    <p>Hold all four capitals to win.</p>
-    <div id="houses"></div>
-  </section>
   <section id="signals" hidden><label>MISSION LOG</label><button id="historyBattle">Battle reports</button><div id="reports"></div></section>
-  <section><label>04 &nbsp; / &nbsp; CAPTURES</label><div id="feed"></div></section>
+  <section><label>03 &nbsp; / &nbsp; CAPTURES</label><div id="feed"></div></section>
 </aside>
+<dialog id="standings" aria-labelledby="scoreTitle">
+  <form method="dialog" class="row">
+    <h2 id="scoreTitle">Score</h2><div class="spacer"></div><button>Close</button>
+  </form>
+  <p id="objective"></p>
+  <table>
+    <thead><tr><th>House</th><th>Worlds</th><th>Capitals</th></tr></thead>
+    <tbody id="houses"></tbody>
+  </table>
+  <p id="visibility">Opponent counts include only worlds in scanner range.</p>
+</dialog>
 <dialog id="combat">
   <div class="row"><label>BATTLE ARCHIVE</label><div class="spacer"></div><button id="dismiss">Close</button></div>
   <div id="battles"></div>

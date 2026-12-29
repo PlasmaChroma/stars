@@ -8,6 +8,9 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- Frontier standings are now in the top bar’s Score dialog. The save time
+  stays visible in System Intel.
+
 - Expedition uses pastel blue for gravity, coral for temperature and
   lavender for radiation in System Intel and the race editor.
 

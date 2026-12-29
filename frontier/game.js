@@ -257,8 +257,30 @@ for (const button of researchButtons) {
     button.onclick = () => command("research",{target:button.dataset.field});
 }
 
+function updateScore() {
+    const {seat,worlds,houses,winner} = game;
+    $("objective").textContent = winner == null ? "Hold all four capitals to win." :
+        houses[winner]+" controls all four capitals.";
+    $("visibility").hidden = !game.race;
+    $("houses").replaceChildren();
+    houses.forEach((house,i) => {
+        const owned = worlds.filter(p => p.owner === i);
+        const tag = i === seat ? "YOU" : i < game.humans ? "P"+(i+1) : "AI";
+        const row = $("houses").insertRow();
+        row.style.color = palette[i];
+        row.insertCell().textContent = house+" / "+tag;
+        row.insertCell().textContent = owned.length;
+        row.insertCell().textContent = owned.filter(p=>p.capital).length;
+    });
+}
+
+$("score").onclick = () => {
+    updateScore();
+    $("standings").showModal();
+};
+
 function update() {
-    const {seat,phase,worlds,stock,houses} = game;
+    const {seat,phase,stock,houses} = game;
     const live = phase === "live", lobby = phase === "lobby";
     $("start").hidden = seat !== 0;
     $("start").textContent = {lobby:"Start match",paused:"Resume",live:"Pause",over:"Rematch"}[phase];
@@ -306,12 +328,8 @@ function update() {
     const eta = b && Math.ceil(distance/(a.speed ?? (24+6*a.level))/(game.pace || 1));
     $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${stamp(eta)}` : "Launch fleet";
     if (game.race) expeditionPanel(a,b,p,live);
-    $("houses").replaceChildren();
-    houses.forEach((house,i) => {
-        const owned = worlds.filter(p => p.owner === i);
-        const tag = i === seat ? "YOU" : i < game.humans ? "P"+(i+1) : "AI";
-        line($("houses"), house+"  / "+tag, (game.race && i!==seat ? "Seen " : "")+owned.length+(owned.length===1?" world":" worlds")+"   ✧ "+owned.filter(p=>p.capital).length, palette[i]);
-    });
+    $("score").hidden = false;
+    if ($("standings").open) updateScore();
     $("feed").replaceChildren();
     for (const [time,i,id] of game.events) {
         line($("feed"), stamp(time)+"  "+houses[i], world(id).name,palette[i]).onclick = () => center(id);

@@ -35,7 +35,7 @@ python3 frontier/server.py --campaign orion.frontier
 
 Use the same command to resume. With this option Ctrl+C saves and exits.
 The server also saves after orders, when guests join, every five seconds
-during play and at victory. Dominion shows the last saved simulation time.
+during play and at victory. System Intel shows the last saved simulation time.
 If saving fails, check the terminal and free disk space before quitting.
 
 A running match reopens paused. Guests can reuse their seat links when the
@@ -98,6 +98,9 @@ Scholars add 40% research, and Navigators double fuel recovery.
    These are automatic battles with one active blueprint per house.
 
 ## Play
+
+Open **Score** in the top bar to see worlds and capitals by house. In
+Expedition, opponent counts cover only scanned worlds.
 
 The host can change the clock between ¼×, ½× (default) and 1×. Production,
 research, movement and AI share that clock. The launch estimate and rally
