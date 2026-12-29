@@ -22,7 +22,7 @@ class ExpeditionTests(unittest.TestCase):
         g.order(0, "survey", 0, 5)
         before = g.snapshot(0)
         self.assertEqual(set(before["worlds"][5]), {"id", "x", "y", "name", "unknown"})
-        self.assertIsNone(before["stock"][1])
+        self.assertNotIn("stock", before)
         self.assertIsNone(before["tech"][1])
         self.assertIsNone(before["homes"][1])
         with self.assertRaises(ValueError):

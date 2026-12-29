@@ -45,8 +45,10 @@ A rematch replaces the saved match. Use a new filename for a separate room.
 
 Keep the file private because it contains all seat keys. Only load your own
 trusted files and run one server per campaign file. This is a Frontier-only
-format, independent of classic Stars! saves. Opening an older Frontier
-campaign upgrades it to version 4 on the first checkpoint at startup.
+format, independent of classic Stars! saves. The first checkpoint at startup
+upgrades old saves to Conquest v5 or Expedition v2. Old forge bonuses
+and unused global ore are discarded. Factories, local mineral inventories
+and outstanding construction orders are preserved.
 Back it up first if you need to return to the previous server. Version 1 worlds start with balanced production and base population,
 and each house starts with zero research points. Later saves retain colony
 and research progress. Pre-v4 colonies receive starting mines and stockpiles.
@@ -110,7 +112,7 @@ in light years per year. Warp 6 covers 36 ly in 12 real seconds at ½×.
 Fleets already in flight keep their scheduled arrival on the simulation clock.
 
 1. Start at your ringed capital. Drag the map to pan and scroll to zoom.
-   Point at a system to inspect its garrison and ore. **Home** centers on
+   Point at a system to inspect its garrison and defenses. **Home** centers on
    your original capital. **Fit** returns to the full map.
 2. Click one of your worlds, then an enemy world. Adjust the
    fleet share and launch. Shift-click a friendly destination to reinforce.
@@ -118,8 +120,8 @@ Fleets already in flight keep their scheduled arrival on the simulation clock.
    attacker needs surviving ships to take a world. Defenders keep growing
    in transit, so allow a margin. Click a capture in the feed to locate it.
 3. At 100M people with balanced production, unmodified colonies can produce 0.07 ships per simulation second and capitals 0.18 if supplied.
-   At that population, every world contributes its ore rating per five seconds to your treasury.
-   Spend 30 ore on a forge for another 0.09 ships per simulation second at base productivity. Each world can hold two forges.
+   Queue factories to increase local work capacity. Each active factory
+   adds 0.4 work per simulation second before modifiers.
 4. Select a friendly system and choose **Rally here** to concentrate forces.
    Every 12 seconds, each other non-capital colony with at least 12 ships
    sends half its fleet there. Select the same world to cancel. Losing the
@@ -142,8 +144,8 @@ gray shows unstaffed units and stripes show pending orders. Open
 Select a world and open **Production**. The three percentages are local
 mineral concentrations. A staffed mine on a 60% ironium deposit produces
 0.6 kt per simulation second before policy modifiers. Mining doubles
-extraction and Shipyard halves it. Deposits do not deplete yet. The
-empire-wide ore balance still pays for forges separately.
+extraction and Shipyard halves it. Deposits do not deplete yet. Each colony spends
+its own ironium, boranium and germanium.
 
 Queue up to 20 installations. The first job gets all work and waits for
 local minerals if necessary. Click its × to cancel and lose partial work.
@@ -175,13 +177,13 @@ center the map there. The game keeps running while the council is open.
 Capitals start at 100 million people. Other worlds begin empty in Expedition and at 10 million in Conquest. Once you
 control a world, its population grows by up to a million per second. A 60%
 habitat grows by 0.6 million per second to a base limit of 60 million.
-Population in millions determines the workforce multiplier for ship and ore
+Population in millions determines the workforce multiplier for base
 production (0.5 + population / 200). Every 200 million people generate one
 research point (RP) per second.
 
 Choose a policy in System Intel. You can change it at any time during play.
-Mining doubles ore and halves ship output. Shipyard increases ship output by
-50% and halves ore. Science triples RP and halves ship output. Captures reset
+Mining doubles extraction and halves work. Shipyard increases work by
+50% and halves extraction. Science triples RP and halves work. Captures reset
 policy to balanced and cap population at the new owner's capacity.
 
 Spend RP in **Empire**. Each branch has three levels costing 24, 80 and 200

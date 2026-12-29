@@ -59,11 +59,11 @@ class Room:
     @classmethod
     def restore(cls, path):
         data = json.loads(path.read_text(encoding="utf8"))
-        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3", "frontier-4", "expedition-1"):
+        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3", "frontier-4", "frontier-5", "expedition-1", "expedition-2"):
             raise ValueError("Unsupported campaign format")
         state = data["game"]
         rows = [(p["x"], p["y"], p["name"]) for p in state["worlds"]]
-        room = cls(rows, path, Expedition if data["format"] == "expedition-1" else Game)
+        room = cls(rows, path, Expedition if data["format"].startswith("expedition-") else Game)
         if data["format"] == "frontier-1":
             for p in state["worlds"]:
                 settle(p)
@@ -73,6 +73,12 @@ class Room:
         if data["format"] in ("frontier-2", "frontier-3"):
             for p in state["worlds"]:
                 production.initialize(p)
+        if data["format"] not in ("frontier-5", "expedition-2"):
+            # Retire the separate forge economy without changing local inventory.
+            state.pop("stock", None)
+            for p in state["worlds"]:
+                p.pop("level", None)
+                p.pop("ore", None)
         if (state.keys() != vars(room.game).keys() or
                 state["pace"] not in (.25, .5, 1) or
                 not 1 <= len(data["keys"]) == state["humans"] <= len(HOUSES) or
@@ -96,7 +102,7 @@ class Room:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", delete=False,
                                              dir=self.campaign.parent) as out:
                 temp = Path(out.name)
-                json.dump(dict(format="expedition-1" if isinstance(self.game, Expedition) else "frontier-4",
+                json.dump(dict(format="expedition-2" if isinstance(self.game, Expedition) else "frontier-5",
                                keys=self.keys, invite=self.invite,
                                game=vars(self.game)), out, allow_nan=False)
                 out.flush()

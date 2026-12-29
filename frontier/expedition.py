@@ -110,11 +110,11 @@ class Expedition(Game):
             if i not in seen:
                 data["worlds"][i] = dict(id=i, x=p["x"], y=p["y"], name=p["name"], unknown=True)
             elif p["owner"] != seat:
-                survey = {k: p[k] for k in ("id", "x", "y", "name", "owner", "ships", "ore",
+                survey = {k: p[k] for k in ("id", "x", "y", "name", "owner", "ships",
                                            "defense", "capital", "env", "concentration", "population")}
                 survey["habitat"] = fit(p, self.races[seat])
                 data["worlds"][i] = survey
-        for key in ("homes", "rally", "stock", "tech", "science"):
+        for key in ("homes", "rally", "tech", "science"):
             data[key] = [v if i == seat else None for i, v in enumerate(data[key])]
         data["events"] = [e for e in self.events if e[2] in seen]
         data["fleets"] = [f for f in self.fleets if f["owner"] == seat]

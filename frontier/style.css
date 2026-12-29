@@ -5,10 +5,9 @@ header,.row,#portrait,#tools,#stats{display:flex;align-items:center;gap:12px}
 header{grid-column:1/-1;background:#0a121e;border-bottom:1px solid var(--line);padding:0 22px;gap:18px}
 strong{letter-spacing:5px;font-size:20px}
 svg,#owner,output{color:var(--accent)}
-small,label,#hint,#clock,#ore,#tip,#stats,.line{font:12px ui-monospace,monospace}
+small,label,#hint,#clock,#tip,#stats,.line{font:12px ui-monospace,monospace}
 small,label{letter-spacing:1.6px;color:var(--muted);font-size:11px}
 .spacer{flex:1}
-#ore{color:#ffdb91}
 button,input{font:inherit;accent-color:var(--accent)}
 button,dialog,#url{border:1px solid #35495d;background:#111e2c;color:inherit;border-radius:6px;padding:9px 14px}
 button{cursor:pointer;font-weight:600}
@@ -40,7 +39,7 @@ dialog::backdrop{background:#020715ab}
 #url{width:100%;font:13px monospace}
 @media(max-width:960px){small,#hint{display:none}body{grid-template-columns:1fr 280px}header{gap:10px;padding:0 10px}strong{letter-spacing:2px}}
 @media(max-width:730px){body{grid-template:54px 55dvh 1fr / 1fr}strong{display:none}header{font-size:12px;gap:6px}header button{padding:8px}svg{width:25px}section{padding:12px 18px}#tools{bottom:6px;left:6px}}
-#forge,#rally{font-size:12px;padding:9px 3px}
+#yard,#rally{font-size:12px;padding:9px 3px}
 #supply{font-size:12px;color:var(--accent);margin-top:6px}
 #colony{margin-top:16px;font:12px ui-monospace,monospace;color:#b8cedf}
 #growth{width:100%;height:6px;margin:6px 0 10px;accent-color:var(--accent)}
@@ -59,7 +58,7 @@ article button{color:var(--accent);width:100%}
 #roster span{color:var(--muted)}
 #roster output{text-align:right}
 @media(max-width:1100px){header small{display:none}}
-@media(max-width:730px){#fields{grid-template-columns:1fr}article p{min-height:0}#council{padding:14px}header svg{display:none}header{flex-wrap:wrap;gap:4px;height:auto}body{grid-template-rows:auto 52dvh 1fr}header .spacer{display:none}#ore,#clock{font-size:10px}}
+@media(max-width:730px){#fields{grid-template-columns:1fr}article p{min-height:0}#council{padding:14px}header svg{display:none}header{flex-wrap:wrap;gap:4px;height:auto}body{grid-template-rows:auto 52dvh 1fr}header .spacer{display:none}#clock{font-size:10px}}
 #works{width:520px;max-width:94vw;max-height:92dvh}
 #builds{display:flex;gap:6px;flex-wrap:wrap}
 #builds button{flex:1;white-space:pre;font-size:12px;line-height:1.7;padding:7px}
@@ -126,7 +125,7 @@ aside section:first-child{padding-block:14px}
 #growth{margin:3px 0 6px}
 @media(max-width:960px){#grades .survey-row{grid-template-columns:68px 1fr 30px 60px;gap:5px}}
 @media(min-width:731px) and (max-width:960px){
-  #forge{flex:1.5}#rally{flex:1}
+  #yard{flex:1.5}#rally{flex:1}
   #production{font-size:10px}
 }
 

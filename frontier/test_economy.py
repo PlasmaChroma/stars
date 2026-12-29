@@ -19,13 +19,13 @@ class EconomyTests(unittest.TestCase):
         for seat, target in ((1, "science"), (0, "unknown")):
             with self.assertRaises(ValueError):
                 game.order(seat, "policy", 0, target)
-        for policy, ore, ships, science in (("balanced", .6, .18, .5),
-                                            ("science", .6, .09, 1.5),
-                                            ("shipyard", .3, .27, .5),
-                                            ("mining", 1.2, .09, .5)):
+        for policy, ironium, ships, science in (("balanced", 3.6, .18, .5),
+                                            ("science", 3.6, .09, 1.5),
+                                            ("shipyard", 1.8, .27, .5),
+                                            ("mining", 7.2, .09, .5)):
             game.order(0, "policy", 0, policy)
             p = game.snapshot()["worlds"][0]
-            self.assertAlmostEqual(p["oreRate"], ore)
+            self.assertAlmostEqual(p["yieldRates"][0], ironium)
             self.assertAlmostEqual(p["shipRate"], ships)
             self.assertAlmostEqual(p["scienceRate"], science)
 
@@ -54,6 +54,21 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(game.worlds[1]["population"], 100)
         with self.assertRaises(ValueError):
             game.order(0, "research", target="biology")
+
+    def test_retired_forge_economy(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "old.frontier"
+            room = Room(ROWS, path)
+            room.game.worlds[0].update(factory=3, queue=["mine"])
+            state = vars(room.game)
+            path.write_text(json.dumps(dict(format="frontier-4", keys=room.keys, invite=room.invite,
+                game=dict(state, stock=[99]*4, worlds=[dict(p, level=2, ore=3) for p in state["worlds"]]))))
+            restored = Room.restore(path)
+            self.assertEqual(vars(restored.game), state)
+            restored.game.order(0, "start")
+            with self.assertRaises(ValueError):
+                restored.game.order(0, "forge", 0)
+            self.assertAlmostEqual(restored.game.snapshot()["worlds"][0]["workRate"], 5.7)
 
     def test_legacy_campaign_upgrade(self):
         with TemporaryDirectory() as tmp:

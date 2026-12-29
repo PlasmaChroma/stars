@@ -8,6 +8,10 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- Frontier retires forges and global ore. Factories increase local output,
+  and the AI uses local mineral supplies to guide mining. Old saves load
+  without forge bonuses or global ore in Conquest v5 and Expedition v2.
+
 - The Frontier planet sidebar now has illustrated buttons to queue mines,
   factories and defenses, with bars for active, idle and queued units.
 

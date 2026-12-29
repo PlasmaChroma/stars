@@ -35,13 +35,9 @@ class MatchTests(unittest.TestCase):
         g.tick(5)
         self.assertGreater(g.worlds[0]["ships"], before + 10)
 
-    def test_forge_and_pause(self):
+    def test_pause(self):
         g = self.game
-        with self.assertRaises(ValueError):
-            g.order(0, "forge", 0)
         g.tick(25)
-        g.order(0, "forge", 0)
-        self.assertEqual(g.stock[0], 0)
         g.order(0, "pause")
         g.tick(10)
         self.assertEqual(g.time, 25)

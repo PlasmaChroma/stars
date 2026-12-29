@@ -19,7 +19,7 @@
   <button id="designer" hidden>Shipyard</button>
   <button id="empire" hidden>Empire</button>
   <button id="score" aria-haspopup="dialog" aria-controls="standings" hidden>Score</button>
-  <span id="ore"></span><span id="clock"></span>
+  <span id="clock"></span>
   <select id="pace" aria-label="Simulation speed" hidden>
     <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option>
   </select>
@@ -57,9 +57,9 @@
       <div id="population"></div><progress id="growth" aria-label="Population capacity"></progress>
       <select id="policy" aria-label="Colony policy">
         <option value="balanced">Balanced production</option>
-        <option value="mining">Mining · 2× ore, ½ ships</option>
-        <option value="shipyard">Shipyard · 1.5× ships, ½ ore</option>
-        <option value="science">Science · 3× research, ½ ships</option>
+        <option value="mining">Mining · 2× mining, ½ work</option>
+        <option value="shipyard">Shipyard · 1.5× work, ½ mining</option>
+        <option value="science">Science · 3× research, ½ work</option>
       </select>
       <div id="production"></div>
     </div>
@@ -98,8 +98,7 @@
       </div>
       <div id="idle"></div>
     </div>
-    <div class="row"><button id="forge">Build forge</button><button id="rally">Rally here</button></div>
-    <button hidden id="yard">Production</button>
+    <div class="row"><button id="rally">Rally here</button><button hidden id="yard">Production</button></div>
     <div id="supply"></div>
   </section>
   <section>
@@ -194,7 +193,7 @@
     <article><h3>Biology</h3><p>+15M capacity, +25% growth</p><button data-field="biology"></button></article>
   </div>
   <div class="row"><label>COLONIES</label><div class="spacer"></div>
-    <select id="sort" aria-label="Rank colonies by"><option value="population">Population</option><option value="shipRate">Ships / s</option><option value="oreRate">Ore / s</option><option value="scienceRate">Research / s</option></select>
+    <select id="sort" aria-label="Rank colonies by"><option value="population">Population</option><option value="shipRate">Ships / s</option><option value="workRate">Work / s</option><option value="scienceRate">Research / s</option></select>
   </div>
   <div id="roster"></div>
 </dialog>

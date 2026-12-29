@@ -5,7 +5,6 @@ from math import hypot, isfinite
 import production
 
 HOUSES = ("Meridian", "Ember", "Iris", "Sol")
-PRICE = 30
 YEAR = 6  # simulation seconds per travel year
 TECH_COST = (24, 80, 200)
 BRANCHES = ("drives", "industry", "biology")
@@ -23,16 +22,13 @@ def settle(p):
 def output(p, levels):
     workforce = .5 + p["population"] / 200
     policy = p["policy"]
-    ore = p["ore"] / 5 * workforce
-    work = (1.75 + 2.75 * p["capital"] + 2.25 * p["level"]) * workforce
+    work = (1.75 + 2.75 * p["capital"]) * workforce
     work += .4 * min(p["factory"], production.operators(p))
     science = p["population"] / 200
     if policy == "mining":
-        ore *= 2
         work *= .5
     elif policy == "shipyard":
         work *= 1.5
-        ore *= .5
     elif policy == "science":
         science *= 3
         work *= .5
@@ -41,7 +37,7 @@ def output(p, levels):
     if p.get("trait") == "scholars":
         science *= 1.4
     work *= 1 + .15 * levels["industry"]
-    return dict(oreRate=ore, workRate=work, shipRate=work / production.COSTS["ship"][3],
+    return dict(workRate=work, shipRate=work / production.COSTS["ship"][3],
                 scienceRate=science, warp=6 + levels["drives"], speed=(6 + levels["drives"]) ** 2 / YEAR)
 
 
@@ -52,8 +48,7 @@ def distance(a, b):
 class Game:
     def __init__(self, rows):
         self.worlds = [
-            dict(id=i, name=name, x=x, y=y, owner=-1, ships=3 + i % 8,
-                 level=0, capital=False, ore=1 + (x + y) % 3)
+            dict(id=i, name=name, x=x, y=y, owner=-1, ships=3 + i % 8, capital=False)
             for i, (x, y, name) in enumerate(rows)
         ]
         self.homes = []
@@ -62,14 +57,13 @@ class Game:
                       for k, f in (("x", fx), ("y", fy))}
             home = min((p for p in self.worlds if not p["capital"]),
                        key=lambda p: distance(p, corner))
-            home.update(owner=len(self.homes), ships=42, capital=True, ore=3)
+            home.update(owner=len(self.homes), ships=42, capital=True)
             self.homes.append(home["id"])
         for p in self.worlds:
             settle(p)
         self.tech = [dict.fromkeys(BRANCHES, 0) for _ in HOUSES]
         self.science = [0.0] * len(HOUSES)
         self.humans = 1
-        self.stock = [15.0] * len(HOUSES)
         self.fleets = []
         self.events = []
         self.time = 0
@@ -87,9 +81,9 @@ class Game:
                   for p in self.worlds]
         return dict(worlds=worlds, builds=production.COSTS, tech=self.tech, science=self.science, costs=TECH_COST,
                     homes=self.homes, houses=HOUSES,
-                    humans=self.humans, stock=self.stock, fleets=self.fleets,
+                    humans=self.humans, fleets=self.fleets,
                     events=self.events, time=self.time, pace=self.pace, phase=self.phase,
-                    winner=self.winner, price=PRICE, rally=self.rally, supply=self.next_supply)
+                    winner=self.winner, rally=self.rally, supply=self.next_supply)
 
     def world(self, index):
         if type(index) is not int or not 0 <= index < len(self.worlds):
@@ -143,12 +137,6 @@ class Game:
         if action == "rally":
             self.rally[seat] = None if self.rally[seat] == source else source
             return
-        if action == "forge":
-            if a["level"] >= 2 or self.stock[seat] < PRICE:
-                raise ValueError("Requires 30 ore and an open forge slot")
-            self.stock[seat] -= PRICE
-            a["level"] += 1
-            return
         b = self.world(target)
         if action != "send" or a is b or type(share) is not int or not 1 <= share <= 100:
             raise ValueError("Invalid course")
@@ -181,7 +169,7 @@ class Game:
             elif p["habitat"] >= 75 and min(levels.values()) < len(TECH_COST):
                 policy = "science"
             else:
-                policy = "mining" if p["ore"] == 3 and self.stock[seat] < PRICE else "balanced"
+                policy = "mining" if min(p["minerals"][:2]) < 8 else "balanced"
             self.order(seat, "policy", p["id"], policy)
             if not p["queue"]:
                 if p["mine"] < min(9, production.operators(p)) and min(p["minerals"][:2]) < 8:
@@ -190,10 +178,6 @@ class Game:
                     self.order(seat, "build", p["id"], "factory")
                 elif p["capital"] and p["defense"] < min(5, production.defense_crews(p)) and production.available(p, "defense"):
                     self.order(seat, "build", p["id"], "defense")
-        if self.stock[seat] >= PRICE:
-            sites = [p for p in owned if p["level"] < 2]
-            if sites:
-                self.order(seat, "forge", max(sites, key=lambda p: p["ships"])["id"])
         return owned
 
     def attack(self, seat, owned):
@@ -213,7 +197,7 @@ class Game:
                        b["id"] not in inbound and b["ships"] + 1 < a["ships"] * .65]
             if targets:
                 def cost(b):
-                    return distance(a, b) + b["ships"] * 3 - 80 * b["capital"] - 10 * b["ore"]
+                    return distance(a, b) + b["ships"] * 3 - 80 * b["capital"] - sum(b["concentration"]) / 10
                 b = min(targets, key=cost)
                 self.order(seat, "send", a["id"], b["id"], 70)
                 inbound.add(b["id"])
@@ -251,7 +235,6 @@ class Game:
                 growth = p["habitat"] / 100 * (1 + .25 * levels["biology"])
                 p["population"] = min(limit, p["population"] + dt * growth)
                 rates = output(p, levels)
-                self.stock[seat] += dt * rates["oreRate"]
                 self.science[seat] += dt * rates["scienceRate"]
                 production.produce(p, dt, rates["workRate"])
         pending = []

@@ -250,7 +250,7 @@ function economy(p, live) {
     const owned = game.worlds.filter(w=>w.owner===seat);
     const total = key => owned.reduce((sum,w)=>sum+w[key],0);
     $("summary").textContent = game.houses[seat]+" · "+Math.floor(total("population"))+"M people · "+points+" RP";
-    $("income").textContent = rates({shipRate:total("shipRate"),oreRate:total("oreRate"),scienceRate:total("scienceRate")});
+    $("income").textContent = rates({shipRate:total("shipRate"),workRate:total("workRate"),scienceRate:total("scienceRate")});
     for (const button of researchButtons) {
         const level = game.tech[seat][button.dataset.field], cost = game.costs[level];
         button.disabled = !live || !cost || points < cost;
@@ -278,7 +278,7 @@ function economy(p, live) {
 }
 
 function rates(p) {
-    return p.shipRate.toFixed(2)+" ship cap · "+p.oreRate.toFixed(2)+" ore · "+p.scienceRate.toFixed(2)+" RP / s";
+    return p.shipRate.toFixed(2)+" ship cap · "+p.workRate.toFixed(2)+" work · "+p.scienceRate.toFixed(2)+" RP / s";
 }
 
 $("empire").onclick = () => { $("council").showModal(); update(); };
@@ -312,7 +312,7 @@ $("score").onclick = () => {
 };
 
 function update() {
-    const {seat,phase,stock,houses} = game;
+    const {seat,phase,houses} = game;
     const live = phase === "live", lobby = phase === "lobby";
     $("start").hidden = seat !== 0;
     $("start").textContent = {lobby:"Start match",paused:"Resume",live:"Pause",over:"Rematch"}[phase];
@@ -323,7 +323,6 @@ function update() {
     $("clock").textContent = phase.toUpperCase() + " " + stamp(game.time);
     $("save").textContent = game.saveError ? "SAVE FAILED" :
         game.saved == null ? "" : "Saved " + stamp(game.saved);
-    $("ore").textContent = "◆ " + Math.floor(stock[seat]) + " ORE";
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;
     $("installations").hidden = !owned || !game.builds;
@@ -337,12 +336,9 @@ function update() {
     $("name").textContent = p.name;
     $("owner").style.color = color(p);
     $("owner").textContent = (houses[p.owner] || "Independent") + (p.capital ? " • Capital" : "");
-    $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>+${p.ore}</b>Base ore</span><span><b>${p.level}/2</b>Forges</span>`;
+    $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>${p.defense ?? 0}</b>SDI</span>`;
     if (owned && game.race) $("stats").insertAdjacentHTML("beforeend",
         `<span title="Fuel capacity 200"><b>${Math.floor(p.fuel)}</b>Fuel</span>`);
-    $("forge").disabled = !live || !owned || p.level === 2 || stock[seat] < game.price;
-    $("forge").textContent = p.level === 2 ? "Fully upgraded" : "Build forge  ·  30 ore";
-    $("forge").title = "Adds 2.25 base work/s";
     const rally = world(game.rally[seat]);
     $("rally").disabled = !live || !owned;
     $("rally").textContent = rally === p ? "Cancel rally" : "Rally here";
@@ -358,7 +354,7 @@ function update() {
     $("send").disabled = !live || !valid || count < 1 || !b;
     const distance = b && Math.hypot(b.x-a.x,b.y-a.y);
     if (valid && b && a.warp) $("route").textContent += " · "+Math.round(distance)+" ly · Warp "+a.warp;
-    const eta = b && Math.ceil(distance/(a.speed ?? (24+6*a.level))/(game.pace || 1));
+    const eta = b && Math.ceil(distance/(a.speed ?? 6)/(game.pace || 1));
     $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${stamp(eta)}` : "Launch fleet";
     if (game.race) expeditionPanel(a,b,p,live);
     $("score").hidden = false;
@@ -544,7 +540,7 @@ function draw(now) {
         if (x < -70 || y < -40 || x > width+70 || y > height+40) continue;
         const selected = p.id===focus || p.id===source;
         const tint = color(p), owned = p.owner>=0;
-        const radius = p.unknown ? 2 : p.capital ? 7 : owned ? 4.5 : 1.4+p.ore*.52;
+        const radius = p.unknown ? 2 : p.capital ? 7 : owned ? 4.5 : 2.5;
         if (!p.unknown) glow(ctx,x,y,radius*5,tint+(owned?"aa":"58"));
         ctx.fillStyle = owned ? tint : p.unknown ? "#60748c" : "#ddf7ff";
         ctx.beginPath();
@@ -620,7 +616,7 @@ canvas.onpointermove = e => {
     if (!game) return;
     const x=e.offsetX, y=e.offsetY;
     const p = !drag && nearest(x,y);
-    $("tip").textContent = p?.unknown ? p.name+" · Uncharted" : p ? p.name+" · "+Math.floor(p.ships)+" ships · "+(game.builds ? p.defense+" SDI" : p.ore+" ore") : "";
+    $("tip").textContent = p?.unknown ? p.name+" · Uncharted" : p ? p.name+" · "+Math.floor(p.ships)+" ships · "+p.defense+" SDI" : "";
     $("tip").style.left = Math.max(0,Math.min(width-260,x+14))+"px";
     $("tip").style.top = Math.max(0,y-44)+"px";
     if (drag) {
@@ -650,7 +646,6 @@ $("send").onclick = () => {
     command(action,{source,target,share:action==="send" ? Number($("share").value) : $("cargo").value});
 };
 $("rally").onclick = () => command("rally",{source:focus});
-$("forge").onclick = () => command("forge",{source:focus});
 $("pace").onchange = () => command("pace",{target:Number($("pace").value)});
 $("start").onclick = () => command({lobby:"start",over:"reset"}[game.phase] || "pause");
 $("invite").onclick = () => {
@@ -722,7 +717,7 @@ function expeditionPanel(a,b,p,live) {
     for (const id of [...axes,"trait","adopt"]) $(id).disabled = !lobby;
     $("refit").disabled = !lobby && !live;
     $("colony").hidden = !own;
-    $("forge").hidden = $("rally").hidden = !own;
+    $("rally").hidden = !own;
     $("intel").textContent = p.unknown ? "Send a scout to reveal nearby worlds." : "";
     if (!own) {
         $("owner").textContent = p.unknown ? "Uncharted" : p.owner<0 ? "Uninhabited" :
