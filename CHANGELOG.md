@@ -8,6 +8,11 @@ produce different results from a 2.6j host for the same turn.
 
 ### Added
 
+- Frontier colonies grow according to habitat and can specialize in mining,
+  shipbuilding or science. The new Empire panel ranks colonies and funds
+  propulsion, industry and biology research. Frontier saves upgrade to v2.
+  Classic host results and file formats are unchanged.
+
 - Frontier can autosave a campaign and restore private multiplayer seats
   and in-flight fleets after a server restart with `--campaign`.
 

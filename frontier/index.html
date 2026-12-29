@@ -15,7 +15,7 @@
   </svg>
   <strong>FRONTIER</strong><small>STARS! &nbsp; / &nbsp; LIVE COMMAND</small>
   <div class="spacer"></div>
-  <span id="ore"></span><span id="clock"></span>
+  <button id="empire" hidden>Empire</button><span id="ore"></span><span id="clock"></span>
   <button id="invite" hidden>Invite</button><button id="start" hidden>Start match</button>
 </header>
 <main>
@@ -30,6 +30,16 @@
     <label>01 &nbsp; / &nbsp; SYSTEM INTEL</label>
     <div id="portrait"><canvas id="planet"></canvas><div><h1 id="name"></h1><span id="owner"></span></div></div>
     <div id="stats"></div>
+    <div id="colony" hidden>
+      <div id="population"></div><progress id="growth" aria-label="Population capacity"></progress>
+      <select id="policy" aria-label="Colony policy">
+        <option value="balanced">Balanced production</option>
+        <option value="mining">Mining · 2× ore, ½ ships</option>
+        <option value="shipyard">Shipyard · 1.5× ships, ½ ore</option>
+        <option value="science">Science · 3× research, ½ ships</option>
+      </select>
+      <div id="production"></div>
+    </div>
     <div class="row"><button id="forge">Build forge</button><button id="rally">Rally here</button></div>
     <div id="supply"></div>
   </section>
@@ -46,6 +56,20 @@
   </section>
   <section><label>04 &nbsp; / &nbsp; CAPTURES</label><div id="feed"></div></section>
 </aside>
+<dialog id="council">
+  <div class="row"><label>IMPERIAL COUNCIL</label><div class="spacer"></div><button id="back">Back to map</button></div>
+  <h2 id="summary"></h2>
+  <div id="income"></div>
+  <div id="fields">
+    <article><h3>Propulsion</h3><p>+4 ly/s for new fleets</p><button data-field="drives"></button></article>
+    <article><h3>Industry</h3><p>+15% ship production</p><button data-field="industry"></button></article>
+    <article><h3>Biology</h3><p>+15M capacity, +25% growth</p><button data-field="biology"></button></article>
+  </div>
+  <div class="row"><label>COLONIES</label><div class="spacer"></div>
+    <select id="sort" aria-label="Rank colonies by"><option value="population">Population</option><option value="shipRate">Ships / s</option><option value="oreRate">Ore / s</option><option value="scienceRate">Research / s</option></select>
+  </div>
+  <div id="roster"></div>
+</dialog>
 <dialog id="link"><label>PRIVATE LOBBY</label><h2>Invite commanders</h2>
 <p>Share on a trusted LAN before starting. Each new guest takes an AI seat. Keep your own address private.</p>
 <input id="url" readonly aria-label="Guest link"><p id="local"></p>

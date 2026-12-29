@@ -43,7 +43,11 @@ A rematch replaces the saved match. Use a new filename for a separate room.
 
 Keep the file private because it contains all seat keys. Only load your own
 trusted files and run one server per campaign file. This is a Frontier-only
-format, independent of classic Stars! saves.
+format, independent of classic Stars! saves. Opening an older Frontier
+campaign upgrades it to version 2 on the first checkpoint at startup.
+Back it up first if you need to return to the previous server. Existing
+worlds start with balanced production and base population, and each house
+starts with zero research points.
 
 ## Invite friends
 
@@ -68,14 +72,38 @@ Keep it off the public internet. It has no accounts, encryption or disconnected 
    At least one ship stays behind. Each ship cancels one defender. An
    attacker needs surviving ships to take a world. Defenders keep growing
    in transit, so allow a margin. Click a capture in the feed to locate it.
-3. Colonies produce 0.35 ships per second and capitals produce 0.9.
-   Every world contributes its ore rating per five seconds to your treasury.
+3. At 100M people with balanced production, colonies produce 0.35 ships per second and capitals produce 0.9.
+   At that population, every world contributes its ore rating per five seconds to your treasury.
    Spend 30 ore on a forge for another 0.45 ships per second and 6 ly/s
    launch speed over the base 24 ly/s. Each world can hold two forges.
 4. Select a friendly system and choose **Rally here** to concentrate forces.
    Every 12 seconds, each other non-capital colony with at least 12 ships
    sends half its fleet there. Select the same world to cancel. Losing the
    rally point cancels future shipments. Fleets already en route keep moving.
+
+## Economy and research
+
+Open **Empire** to rank colonies by population or output. Click a row to
+center the map there. The game keeps running while the council is open.
+
+Capitals start at 100 million people, other worlds at 10 million. Once you
+control a world, its population grows by up to a million per second. A 60%
+habitat grows by 0.6 million per second to a base limit of 60 million.
+Population in millions determines the workforce multiplier for ship and ore
+production (0.5 + population / 200). Every 200 million people generate one
+research point (RP) per second.
+
+Choose a policy in System Intel. You can change it at any time during play.
+Mining doubles ore and halves ship output. Shipyard increases ship output by
+50% and halves ore. Science triples RP and halves ship output. Captures reset
+policy to balanced and cap population at the new owner's capacity.
+
+Spend RP in **Empire**. Each branch has three levels costing 24, 80 and 200
+RP respectively. Bonuses add per level across the empire.
+
+- Propulsion adds 4 ly/s to future launches. Existing fleets keep their ETA.
+- Industry adds 15% to ship production.
+- Biology raises each population limit by 15 million and growth by 25%.
 
 ## Relationship to the original engine
 

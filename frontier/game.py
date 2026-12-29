@@ -4,6 +4,35 @@ from math import hypot, isfinite
 
 HOUSES = ("Meridian", "Ember", "Iris", "Sol")
 PRICE = 30
+TECH_COST = (24, 80, 200)
+BRANCHES = ("drives", "industry", "biology")
+POLICIES = ("balanced", "mining", "shipyard", "science")
+
+
+def settle(p):
+    # Map reports supply geography only. Derive stable environments without
+    # consuming the classic game's random stream.
+    habitat = 100 if p["capital"] else 40 + (p["x"] * 17 + p["y"] * 7) % 61
+    p.update(habitat=habitat, population=100 if p["capital"] else 10, policy="balanced")
+
+
+def output(p, levels):
+    workforce = .5 + p["population"] / 200
+    policy = p["policy"]
+    ore = p["ore"] / 5 * workforce
+    ships = (.35 + .55 * p["capital"] + .45 * p["level"]) * workforce
+    science = p["population"] / 200
+    if policy == "mining":
+        ore *= 2
+        ships *= .5
+    elif policy == "shipyard":
+        ships *= 1.5
+        ore *= .5
+    elif policy == "science":
+        science *= 3
+        ships *= .5
+    return dict(oreRate=ore, shipRate=ships * (1 + .15 * levels["industry"]),
+                scienceRate=science, speed=24 + 6 * p["level"] + 4 * levels["drives"])
 
 
 def distance(a, b):
@@ -25,6 +54,10 @@ class Game:
                        key=lambda p: distance(p, corner))
             home.update(owner=len(self.homes), ships=42, capital=True, ore=3)
             self.homes.append(home["id"])
+        for p in self.worlds:
+            settle(p)
+        self.tech = [dict.fromkeys(BRANCHES, 0) for _ in HOUSES]
+        self.science = [0.0] * len(HOUSES)
         self.humans = 1
         self.stock = [15.0] * len(HOUSES)
         self.fleets = []
@@ -37,7 +70,10 @@ class Game:
         self.winner = None
 
     def snapshot(self):
-        return dict(worlds=self.worlds, homes=self.homes, houses=HOUSES,
+        worlds = [dict(p, **output(p, self.tech[p["owner"]])) if p["owner"] >= 0 else p
+                  for p in self.worlds]
+        return dict(worlds=worlds, tech=self.tech, science=self.science, costs=TECH_COST,
+                    homes=self.homes, houses=HOUSES,
                     humans=self.humans, stock=self.stock, fleets=self.fleets,
                     events=self.events, time=self.time, phase=self.phase,
                     winner=self.winner, price=PRICE, rally=self.rally, supply=self.next_supply)
@@ -56,9 +92,23 @@ class Game:
             return
         if self.phase != "live":
             raise ValueError("Match is not running")
+        if action == "research":
+            if target not in BRANCHES:
+                raise ValueError("Unknown research field")
+            level = self.tech[seat][target]
+            if level >= len(TECH_COST) or self.science[seat] < TECH_COST[level]:
+                raise ValueError("Research unavailable")
+            self.science[seat] -= TECH_COST[level]
+            self.tech[seat][target] += 1
+            return
         a = self.world(source)
         if a["owner"] != seat:
             raise ValueError("Select one of your worlds")
+        if action == "policy":
+            if target not in POLICIES:
+                raise ValueError("Unknown colony policy")
+            a["policy"] = target
+            return
         if action == "rally":
             self.rally[seat] = None if self.rally[seat] == source else source
             return
@@ -75,7 +125,7 @@ class Game:
         if ships < 1:
             raise ValueError("Leave at least one ship on guard")
         a["ships"] -= ships
-        speed = 24 + 6 * a["level"]
+        speed = output(a, self.tech[seat])["speed"]
         self.fleets.append(dict(owner=seat, source=source, target=target, ships=ships,
                                 start=self.time, end=self.time + distance(a, b) / speed))
 
@@ -83,6 +133,19 @@ class Game:
         owned = [p for p in self.worlds if p["owner"] == seat]
         if not owned:
             return
+        levels = self.tech[seat]
+        preferences = BRANCHES[seat % 3:] + BRANCHES[:seat % 3]
+        field = min(preferences, key=levels.get)
+        if levels[field] < len(TECH_COST) and self.science[seat] >= TECH_COST[levels[field]]:
+            self.order(seat, "research", target=field)
+        for p in owned:
+            if p["capital"] or p["id"] == self.rally[seat]:
+                policy = "shipyard"
+            elif p["habitat"] >= 75 and min(levels.values()) < len(TECH_COST):
+                policy = "science"
+            else:
+                policy = "mining" if p["ore"] == 3 and self.stock[seat] < PRICE else "balanced"
+            self.order(seat, "policy", p["id"], policy)
         if self.stock[seat] >= PRICE:
             sites = [p for p in owned if p["level"] < 2]
             if sites:
@@ -114,9 +177,15 @@ class Game:
         self.time += dt
         for p in self.worlds:
             if p["owner"] >= 0:
-                self.stock[p["owner"]] += dt * p["ore"] / 5
-                rate = .35 + .55 * p["capital"] + .45 * p["level"]
-                p["ships"] += dt * rate
+                seat = p["owner"]
+                levels = self.tech[seat]
+                limit = p["habitat"] + 15 * levels["biology"]
+                growth = p["habitat"] / 100 * (1 + .25 * levels["biology"])
+                p["population"] = min(limit, p["population"] + dt * growth)
+                rates = output(p, levels)
+                self.stock[seat] += dt * rates["oreRate"]
+                self.science[seat] += dt * rates["scienceRate"]
+                p["ships"] += dt * rates["shipRate"]
         pending = []
         for f in sorted(self.fleets, key=lambda f: f["end"]):
             if self.time < f["end"]:
@@ -131,7 +200,8 @@ class Game:
                 if b["ships"] < 0:
                     if b["owner"] >= 0 and self.rally[b["owner"]] == b["id"]:
                         self.rally[b["owner"]] = None
-                    b.update(owner=seat, ships=-b["ships"])
+                    b.update(owner=seat, ships=-b["ships"], policy="balanced",
+                             population=min(b["population"], b["habitat"] + 15 * self.tech[seat]["biology"]))
                     self.events.insert(0, [self.time, seat, b["id"]])
                     del self.events[8:]
         self.fleets = pending

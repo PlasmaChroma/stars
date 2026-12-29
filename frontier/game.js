@@ -80,6 +80,65 @@ function line(parent, left, right, tint) {
     return row;
 }
 
+const researchButtons = document.querySelectorAll("[data-field]");
+function economy(p, live) {
+    $("empire").hidden = false;
+    const seat = game.seat;
+    const points = Math.floor(game.science[seat]);
+    $("empire").textContent = "Empire · " + points + " RP";
+    $("colony").hidden = false;
+    const limit = p.habitat + 15 * (game.tech[p.owner]?.biology || 0);
+    $("population").textContent = Math.floor(p.population)+"M / "+limit+"M  ·  "+p.habitat+"% habitat";
+    $("growth").max = limit;
+    $("growth").value = p.population;
+    $("policy").hidden = p.owner !== seat;
+    $("policy").disabled = !live;
+    if ($("policy").value !== p.policy) $("policy").value = p.policy;
+    $("production").textContent = p.owner < 0 ? "Independent settlement" :
+        rates(p);
+    if (!$("council").open) return;
+    const owned = game.worlds.filter(w=>w.owner===seat);
+    const total = key => owned.reduce((sum,w)=>sum+w[key],0);
+    $("summary").textContent = game.houses[seat]+" · "+Math.floor(total("population"))+"M people · "+points+" RP";
+    $("income").textContent = rates({shipRate:total("shipRate"),oreRate:total("oreRate"),scienceRate:total("scienceRate")});
+    for (const button of researchButtons) {
+        const level = game.tech[seat][button.dataset.field], cost = game.costs[level];
+        button.disabled = !live || !cost || points < cost;
+        button.textContent = cost ? "Level "+(level+1)+" · "+cost+" RP" : "Level "+level+" complete";
+    }
+    const key = $("sort").value;
+    owned.sort((a,b)=>b[key]-a[key] || a.id-b.id);
+    const roster = $("roster");
+    // Keep buttons stable under the pointer while production updates.
+    if (roster.dataset.ids !== owned.map(w=>w.id).join()) {
+        roster.dataset.ids = owned.map(w=>w.id).join();
+        roster.replaceChildren(...owned.map(w=>{
+            const row = document.createElement("button");
+            row.onclick = () => { $("council").close(); center(w.id); };
+            row.append(document.createElement("b"),document.createElement("span"),document.createElement("output"));
+            return row;
+        }));
+    }
+    owned.forEach((w,i)=>{
+        const cells = roster.children[i].children;
+        cells[0].textContent = w.name;
+        cells[1].textContent = w.policy;
+        cells[2].textContent = key==="population" ? Math.floor(w.population)+"M" : w[key].toFixed(2)+"/s";
+    });
+}
+
+function rates(p) {
+    return p.shipRate.toFixed(2)+" ships · "+p.oreRate.toFixed(2)+" ore · "+p.scienceRate.toFixed(2)+" RP / s";
+}
+
+$("empire").onclick = () => { $("council").showModal(); update(); };
+$("back").onclick = () => $("council").close();
+$("sort").onchange = update;
+$("policy").onchange = e => command("policy",{source:focus,target:e.target.value});
+for (const button of researchButtons) {
+    button.onclick = () => command("research",{target:button.dataset.field});
+}
+
 function update() {
     const {seat,phase,worlds,stock,houses} = game;
     const live = phase === "live", lobby = phase === "lobby";
@@ -92,10 +151,11 @@ function update() {
     $("ore").textContent = "◆ " + Math.floor(stock[seat]) + " ORE";
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;
+    if (game.tech) economy(p, live);
     $("name").textContent = p.name;
     $("owner").style.color = color(p);
     $("owner").textContent = (houses[p.owner] || "Independent") + (p.capital ? " • Capital" : "");
-    $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>+${p.ore}</b>Ore / 5s</span><span><b>${p.level}/2</b>Forges</span>`;
+    $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>+${p.ore}</b>Base ore</span><span><b>${p.level}/2</b>Forges</span>`;
     $("forge").disabled = !live || !owned || p.level === 2 || stock[seat] < game.price;
     $("forge").textContent = p.level === 2 ? "Fully upgraded" : "Build forge  ·  30 ore";
     $("forge").title = "Adds 0.45 ships/s and 6 ly/s launch speed";
@@ -112,7 +172,7 @@ function update() {
     $("route").textContent = !valid ? "Select a world you control." :
         a.name + " → " + (b ? b.name : "Choose a destination");
     $("send").disabled = !live || !valid || count < 1 || !b;
-    const eta = b && Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(24+6*a.level));
+    const eta = b && Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(a.speed ?? (24+6*a.level)));
     $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${eta}s` : "Launch fleet";
     $("houses").replaceChildren();
     houses.forEach((house,i) => {
