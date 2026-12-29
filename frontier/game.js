@@ -87,6 +87,8 @@ function update() {
     $("start").textContent = {lobby:"Start match",paused:"Resume",live:"Pause",over:"Rematch"}[phase];
     $("invite").hidden = seat !== 0 || !lobby;
     $("clock").textContent = phase.toUpperCase() + " " + stamp(game.time);
+    $("save").textContent = game.saveError ? "SAVE FAILED" :
+        game.saved == null ? "" : "Saved " + stamp(game.saved);
     $("ore").textContent = "◆ " + Math.floor(stock[seat]) + " ORE";
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;

@@ -8,6 +8,9 @@ produce different results from a 2.6j host for the same turn.
 
 ### Added
 
+- Frontier can autosave a campaign and restore private multiplayer seats
+  and in-flight fleets after a server restart with `--campaign`.
+
 - [Frontier](frontier/README.md) is an experimental real-time conquest mode
   with a browser map, solo AI opponents and private LAN matches. It uses
   Stars! map reports and leaves classic turns and saves unchanged.

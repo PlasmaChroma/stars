@@ -25,6 +25,26 @@ running. Ctrl+C ends the match and discards its state.
   supplies names and coordinates only. Frontier assigns fresh empires.
 - Run `python3 -m unittest discover -s frontier` to check the rules and lobby.
 
+## Save and resume a campaign
+
+```sh
+python3 frontier/server.py --campaign orion.frontier
+```
+
+Use the same command to resume. With this option Ctrl+C saves and exits.
+The server also saves after orders, when guests join, every five seconds
+during play and at victory. Dominion shows the last saved simulation time.
+If saving fails, check the terminal and free disk space before quitting.
+
+A running match reopens paused. Guests can reuse their seat links when the
+address and port stay the same. Resume once everyone has returned. The
+campaign includes the map, so seed and map options apply only to new games.
+A rematch replaces the saved match. Use a new filename for a separate room.
+
+Keep the file private because it contains all seat keys. Only load your own
+trusted files and run one server per campaign file. This is a Frontier-only
+format, independent of classic Stars! saves.
+
 ## Invite friends
 
 On a trusted private LAN, bind to the host computer's specific LAN address,
@@ -35,10 +55,8 @@ changes to a private seat link on joining. Keep it to reconnect or refresh.
 Opening the original guest link again claims another seat.
 
 Only the host can start, pause, resume and request a rematch. The simulation
-continues if a tab closes. Seats persist through rematches. Restart the
-server to clear seats. This prototype uses plain HTTP and bearer links.
-Keep it off the public internet. It has no accounts, encryption, persistent
-storage or disconnected player replacement.
+continues if a tab closes. Seats persist through rematches. Start a fresh room to clear seats. This prototype uses plain HTTP and bearer links.
+Keep it off the public internet. It has no accounts, encryption or disconnected player replacement.
 
 ## Play
 

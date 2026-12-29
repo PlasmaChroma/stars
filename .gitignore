@@ -70,3 +70,6 @@ snippets/
 /AGENTS-private.md
 !tests/unit/golden/dumps.map
 __pycache__/
+
+# Private Frontier campaigns contain seat links
+*.frontier

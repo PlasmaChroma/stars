@@ -77,3 +77,46 @@ class MatchTests(unittest.TestCase):
         room.request(room.keys[0], dict(action="reset"))
         self.assertEqual(room.game.phase, "lobby")
         self.assertFalse(room.game.fleets)
+
+
+class CampaignTests(unittest.TestCase):
+    def test_resume_with_fleet_and_guest(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.frontier"
+            room = Room(ROWS, path)
+            guest = json.loads(room.request(room.invite, dict(action="join")))
+            room.request(room.keys[0], dict(action="start"))
+            room.request(guest["key"], dict(action="send", source=1, target=4, share=65))
+            room.game.tick(1)
+            room.checkpoint()
+            restored = Room.restore(path)
+            restored.game.tick(10)
+            self.assertEqual(restored.game.time, 1)
+            self.assertEqual(restored.game.phase, "paused")
+            self.assertEqual(restored.invite, room.invite)
+            reply = json.loads(restored.request(guest["key"], dict(action="state")))
+            self.assertEqual(reply["seat"], 1)
+            self.assertNotIn(room.keys[0], json.dumps(reply))
+            restored.request(room.keys[0], dict(action="pause"))
+            for _ in range(100):
+                room.game.tick(.1)
+                restored.game.tick(.1)
+            self.assertEqual(vars(restored.game), vars(room.game))
+
+    def test_failed_write_keeps_previous_checkpoint(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.frontier"
+            room = Room(ROWS, path)
+            room.checkpoint()
+            with patch.object(Path, "replace", side_effect=OSError("disk full")):
+                response = json.loads(room.request(room.keys[0], dict(action="start")))
+            self.assertTrue(response["saveError"])
+            self.assertEqual(Room.restore(path).game.phase, "lobby")
+            self.assertEqual(list(path.parent.iterdir()), [path])
