@@ -106,8 +106,12 @@ aside section:first-child{padding-block:14px}
 .track:before{content:"";display:block;height:100%;width:var(--amount);background:var(--bar);border-radius:inherit}
 #fitBar{height:9px}
 #fitBar:after,#grades .track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0b142166 calc(10% - 1px) 10%)}
-#environment{margin-top:4px;--bar:#e0effa}
-#environment .track{height:5px;background:linear-gradient(90deg,#26374c, #54988e var(--ideal),#26374c)}
+#environment{margin-top:4px}
+#environment .survey-row:nth-child(1),#people [for=gravity],#gravity,#gravity+output{--bar:#92d9f7}
+#environment .survey-row:nth-child(2),#people [for=heat],#heat,#heat+output{--bar:#ffad99}
+#environment .survey-row:nth-child(3),#people [for=radiation],#radiation,#radiation+output{--bar:#cfadff}
+#environment .survey-row,#people label[for],#people input,#people output{color:var(--bar);accent-color:var(--bar)}
+#environment .track{height:5px;background:linear-gradient(90deg,#26374c,color-mix(in srgb,var(--bar) 68%,#26374c) var(--ideal),#26374c)}
 #environment .track:before,#environment .track:after{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:1px}
 #environment .track:before{width:2px;height:14px;left:var(--ideal);background:#75f4cf}
 #environment .track:after{content:"";left:var(--amount);width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:#fff;box-shadow:0 0 0 1px #102232}

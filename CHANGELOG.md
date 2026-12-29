@@ -8,6 +8,9 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- Expedition uses pastel blue for gravity, coral for temperature and
+  lavender for radiation in System Intel and the race editor.
+
 - Expedition scanner coverage has a translucent teal fill. Overlapping
   scans share a single fill. Only the selected scanner shows its range outline.
 
