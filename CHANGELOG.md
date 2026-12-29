@@ -9,7 +9,7 @@ produce different results from a 2.6j host for the same turn.
 ### Changed
 
 - Expedition scanner coverage has a translucent teal fill. Overlapping
-  scans share a single fill, with fine outlines for individual ranges.
+  scans share a single fill. Only the selected scanner shows its range outline.
 
 - Frontier's sidebar shows habitability and mineral concentration bars.
   Expedition compares planetary conditions with race ideals. Owned worlds

@@ -459,11 +459,13 @@ function drawCoverage() {
         c.shadowBlur = 12*devicePixelRatio;
         c.fillStyle = "#27b9b52b";
         c.fill(area);
-        c.shadowBlur = 0;
-        c.strokeStyle = "#81eee637";
-        c.stroke(area);
     }
     ctx.drawImage(coverage,0,0,width,height);
+    const selected = world(focus);
+    if (selected && (selected.owner===game.seat || beacons.has(focus))) {
+        const radius = beacons.has(focus) ? game.beaconRadius : game.scan;
+        ring(screenX(selected),screenY(selected),radius*zoom,"#81eee637");
+    }
 }
 
 function draw(now) {
