@@ -152,8 +152,9 @@ preserves minerals and industrial installations.
 | Ship | 25 | 2 kt ironium and 1 kt boranium | Automatic when the queue is empty |
 
 Colonies staff one mine and one factory per 5 million people, with a minimum
-of two each. Each 10 million people or fraction thereof can staff one SDI
-battery, up to ten. Queued builds reserve capacity. If population falls,
+of two each. Every world can build ten SDI batteries. Each 10 million
+people or fraction thereof can staff one battery. Queued builds reserve
+construction slots. If population falls,
 existing installations stay built and any over the staffing limit go idle
 until the workforce recovers. The ship output shown
 in the council is potential capacity before construction and shortages.

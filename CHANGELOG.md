@@ -8,7 +8,7 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
-- Frontier defense crews now scale with population up to ten SDI batteries.
+- Frontier keeps ten SDI build slots per world. Defense crews scale with population.
   Unstaffed defenses stay installed but cannot intercept attacks.
 
 - Frontier ships take 25 work per hull, up from 5. This reduces maximum

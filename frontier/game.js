@@ -117,10 +117,10 @@ function production(p, live) {
     const workRate = p.workRate ?? p.shipRate * game.builds.ship[3];
     $("shipWork").textContent = game.builds.ship[3];
     $("labor").textContent = workRate ? workRate.toFixed(2)+" work/s · Staff for "+p.operators+
-        " mines and "+p.operators+" factories, "+(p.defenseLimit ?? 10)+" defenses" : "No active industry";
+        " mines and "+p.operators+" factories, "+(p.defenseCrews ?? 10)+" defenses" : "No active industry";
     for (const button of document.querySelectorAll("[data-build]")) {
         const item = button.dataset.build, cost = game.builds[item];
-        const limit = item==="defense" ? (p.defenseLimit ?? 10) : p.operators;
+        const limit = item==="defense" ? 10 : p.operators;
         button.disabled = !own || !live || p.queue.length>=20 || p[item]+p.queue.filter(x=>x===item).length>=limit;
         button.textContent = buildings[item]+" ("+p[item]+")\n"+cost[3]+" work"+
             (item==="mine" ? "" : item==="factory" ? " · 4 Ge" : " · 5 each");

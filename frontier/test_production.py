@@ -54,15 +54,19 @@ class ProductionTests(unittest.TestCase):
 
     def test_population_limits_include_orders(self):
         self.p.update(population=10, mine=1, factory=1)
-        for item in ("mine", "factory", "defense"):
+        for item in ("mine", "factory"):
             self.g.order(0, "build", 0, item)
             with self.assertRaises(ValueError):
                 self.g.order(0, "build", 0, item)
+        for _ in range(10):
+            self.g.order(0, "build", 0, "defense")
+        with self.assertRaises(ValueError):
+            self.g.order(0, "build", 0, "defense")
+        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseCrews"], 1)
         self.p["population"] = 11
-        self.g.order(0, "build", 0, "defense")
-        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseLimit"], 2)
+        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseCrews"], 2)
         self.p["population"] = 145
-        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseLimit"], 10)
+        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseCrews"], 10)
 
     def test_idle_defenses_reactivate(self):
         self.p.update(population=5, defense=3, ships=20)

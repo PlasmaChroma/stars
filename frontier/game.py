@@ -83,7 +83,7 @@ class Game:
     def snapshot(self, seat=None):
         worlds = [dict(p, **output(p, self.tech[p["owner"]]),
                        yieldRates=production.extraction(p), operators=production.operators(p),
-                       defenseLimit=production.defense_limit(p)) if p["owner"] >= 0 else p
+                       defenseCrews=production.defense_crews(p)) if p["owner"] >= 0 else p
                   for p in self.worlds]
         return dict(worlds=worlds, builds=production.COSTS, tech=self.tech, science=self.science, costs=TECH_COST,
                     homes=self.homes, houses=HOUSES,
@@ -188,7 +188,7 @@ class Game:
                     self.order(seat, "build", p["id"], "mine")
                 elif p["factory"] < min(4, production.operators(p)) and production.available(p, "factory"):
                     self.order(seat, "build", p["id"], "factory")
-                elif p["capital"] and p["defense"] < min(5, production.defense_limit(p)) and production.available(p, "defense"):
+                elif p["capital"] and p["defense"] < min(5, production.defense_crews(p)) and production.available(p, "defense"):
                     self.order(seat, "build", p["id"], "defense")
         if self.stock[seat] >= PRICE:
             sites = [p for p in owned if p["level"] < 2]
