@@ -13,18 +13,27 @@ class MatchTests(unittest.TestCase):
         self.game.humans = 4
         self.game.order(0, "start")
 
+    def test_host_pace(self):
+        g = self.game
+        self.assertEqual(g.pace, .5)
+        for seat, pace in [(1, 1), (0, True), (0, 0), (0, 10)]:
+            with self.assertRaises(ValueError):
+                g.order(seat, "pace", target=pace)
+        g.order(0, "pace", target=.25)
+        self.assertEqual(g.snapshot()["pace"], .25)
+
     def test_capture_and_supply(self):
         g = self.game
         g.order(0, "send", 0, 4, 100)
         self.assertEqual(g.worlds[0]["ships"], 1)
-        g.tick(2)
+        g.tick(5)
         self.assertEqual(g.worlds[4]["owner"], 0)
         g.order(0, "rally", 0)
-        g.tick(10)
+        g.tick(7)
         self.assertEqual([(f["source"], f["target"]) for f in g.fleets], [(4, 0)])
         before = g.worlds[0]["ships"]
-        g.tick(2)
-        self.assertGreater(g.worlds[0]["ships"], before + 2)
+        g.tick(5)
+        self.assertGreater(g.worlds[0]["ships"], before + 10)
 
     def test_forge_and_pause(self):
         g = self.game
@@ -38,7 +47,7 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(g.time, 25)
         g.order(0, "pause")
         g.order(0, "send", 0, 4, 50)
-        self.assertAlmostEqual(g.fleets[0]["end"], 25 + 25/30)
+        self.assertAlmostEqual(g.fleets[0]["end"], 25 + 25/6)
 
     def test_victory_and_rally_loss(self):
         g = self.game
@@ -47,7 +56,7 @@ class MatchTests(unittest.TestCase):
             g.worlds[i]["owner"] = 0
         g.worlds[1]["ships"] = 5
         g.order(0, "send", 0, 1, 100)
-        g.tick(6)
+        g.tick(24)
         self.assertIsNone(g.rally[1])
         self.assertEqual(g.winner, 0)
         with self.assertRaises(ValueError):

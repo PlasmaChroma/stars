@@ -52,11 +52,12 @@ class Room:
         self.campaign = campaign
         self.save_error = False
         self.saved_at = 0
+        self.last_save = time.monotonic()
 
     @classmethod
     def restore(cls, path):
         data = json.loads(path.read_text(encoding="utf8"))
-        if data["format"] not in ("frontier-1", "frontier-2"):
+        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3"):
             raise ValueError("Unsupported campaign format")
         state = data["game"]
         rows = [(p["x"], p["y"], p["name"]) for p in state["worlds"]]
@@ -65,7 +66,10 @@ class Room:
             for p in state["worlds"]:
                 settle(p)
             state.update(tech=room.game.tech, science=room.game.science)
+        if data["format"] in ("frontier-1", "frontier-2"):
+            state["pace"] = room.game.pace
         if (state.keys() != vars(room.game).keys() or
+                state["pace"] not in (.25, .5, 1) or
                 not 1 <= len(data["keys"]) == state["humans"] <= len(HOUSES) or
                 state["homes"] != room.game.homes or
                 state["phase"] not in ("lobby", "paused", "live", "over")):
@@ -87,12 +91,13 @@ class Room:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", delete=False,
                                              dir=self.campaign.parent) as out:
                 temp = Path(out.name)
-                json.dump(dict(format="frontier-2", keys=self.keys, invite=self.invite,
+                json.dump(dict(format="frontier-3", keys=self.keys, invite=self.invite,
                                game=vars(self.game)), out, allow_nan=False)
                 out.flush()
                 os.fsync(out.fileno())
             temp.replace(self.campaign)
             self.saved_at = self.game.time
+            self.last_save = time.monotonic()
             self.save_error = False
         except OSError as err:
             if not self.save_error:
@@ -130,11 +135,11 @@ class Room:
 
     def run(self):
         while True:
-            time.sleep(.1)
+            time.sleep(.1 / self.game.pace)
             with self.lock:
                 live = self.game.phase == "live"
                 self.game.tick(.1)
-                if live and (self.game.time - self.saved_at >= 5 or self.game.phase == "over"):
+                if live and (time.monotonic() - self.last_save >= 5 or self.game.phase == "over"):
                     self.checkpoint()
 
 

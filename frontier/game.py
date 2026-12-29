@@ -4,6 +4,7 @@ from math import hypot, isfinite
 
 HOUSES = ("Meridian", "Ember", "Iris", "Sol")
 PRICE = 30
+YEAR = 6  # simulation seconds per travel year
 TECH_COST = (24, 80, 200)
 BRANCHES = ("drives", "industry", "biology")
 POLICIES = ("balanced", "mining", "shipyard", "science")
@@ -32,7 +33,7 @@ def output(p, levels):
         science *= 3
         ships *= .5
     return dict(oreRate=ore, shipRate=ships * (1 + .15 * levels["industry"]),
-                scienceRate=science, speed=24 + 6 * p["level"] + 4 * levels["drives"])
+                scienceRate=science, warp=6 + levels["drives"], speed=(6 + levels["drives"]) ** 2 / YEAR)
 
 
 def distance(a, b):
@@ -63,6 +64,7 @@ class Game:
         self.fleets = []
         self.events = []
         self.time = 0
+        self.pace = .5
         self.next_ai = 5
         self.rally = [None] * len(HOUSES)
         self.next_supply = 12
@@ -75,7 +77,7 @@ class Game:
         return dict(worlds=worlds, tech=self.tech, science=self.science, costs=TECH_COST,
                     homes=self.homes, houses=HOUSES,
                     humans=self.humans, stock=self.stock, fleets=self.fleets,
-                    events=self.events, time=self.time, phase=self.phase,
+                    events=self.events, time=self.time, pace=self.pace, phase=self.phase,
                     winner=self.winner, price=PRICE, rally=self.rally, supply=self.next_supply)
 
     def world(self, index):
@@ -84,6 +86,12 @@ class Game:
         return self.worlds[index]
 
     def order(self, seat, action, source=None, target=None, share=None):
+        if action == "pace":
+            if (seat != 0 or type(target) not in (float, int) or target not in (.25, .5, 1)
+                    or self.phase == "over"):
+                raise ValueError("Only the host can select a valid speed")
+            self.pace = target
+            return
         if action == "start" and seat == 0 and self.phase == "lobby":
             self.phase = "live"
             return

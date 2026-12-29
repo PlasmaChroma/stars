@@ -44,7 +44,7 @@ A rematch replaces the saved match. Use a new filename for a separate room.
 Keep the file private because it contains all seat keys. Only load your own
 trusted files and run one server per campaign file. This is a Frontier-only
 format, independent of classic Stars! saves. Opening an older Frontier
-campaign upgrades it to version 2 on the first checkpoint at startup.
+campaign upgrades it to version 3 on the first checkpoint at startup.
 Back it up first if you need to return to the previous server. Existing
 worlds start with balanced production and base population, and each house
 starts with zero research points.
@@ -64,6 +64,13 @@ Keep it off the public internet. It has no accounts, encryption or disconnected 
 
 ## Play
 
+The host can change the clock between ¼×, ½× (default) and 1×. Production,
+research, movement and AI share that clock. The launch estimate and rally
+countdown show real time at the selected pace. One travel year takes six
+simulation seconds. As in Stars!, a fleet travels its warp factor squared
+in light years per year. Warp 6 covers 36 ly in 12 real seconds at ½×.
+Fleets already in flight keep their scheduled arrival on the simulation clock.
+
 1. Start at your ringed capital. Drag the map to pan and scroll to zoom.
    Point at a system to inspect its garrison and ore. **Home** centers on
    your original capital. **Fit** returns to the full map.
@@ -74,8 +81,7 @@ Keep it off the public internet. It has no accounts, encryption or disconnected 
    in transit, so allow a margin. Click a capture in the feed to locate it.
 3. At 100M people with balanced production, colonies produce 0.35 ships per second and capitals produce 0.9.
    At that population, every world contributes its ore rating per five seconds to your treasury.
-   Spend 30 ore on a forge for another 0.45 ships per second and 6 ly/s
-   launch speed over the base 24 ly/s. Each world can hold two forges.
+   Spend 30 ore on a forge for another 0.45 ships per second at base productivity. Each world can hold two forges.
 4. Select a friendly system and choose **Rally here** to concentrate forces.
    Every 12 seconds, each other non-capital colony with at least 12 ships
    sends half its fleet there. Select the same world to cancel. Losing the
@@ -101,7 +107,7 @@ policy to balanced and cap population at the new owner's capacity.
 Spend RP in **Empire**. Each branch has three levels costing 24, 80 and 200
 RP respectively. Bonuses add per level across the empire.
 
-- Propulsion adds 4 ly/s to future launches. Existing fleets keep their ETA.
+- Propulsion raises warp by one (6 through 9) to future launches. Existing fleets keep their ETA.
 - Industry adds 15% to ship production.
 - Biology raises each population limit by 15 million and growth by 25%.
 

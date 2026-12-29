@@ -37,8 +37,8 @@ class EconomyTests(unittest.TestCase):
         game.order(0, "research", target="drives")
         game.order(0, "send", 0, 4, 25)
         self.assertEqual(game.science[0], 0)
-        self.assertAlmostEqual(game.fleets[0]["end"], 16 + 25/24)
-        self.assertAlmostEqual(game.fleets[1]["end"], 16 + 25/28)
+        self.assertAlmostEqual(game.fleets[0]["end"], 16 + 25/6)
+        self.assertAlmostEqual(game.fleets[1]["end"], 16 + 25*6/49)
         with self.assertRaises(ValueError):
             game.order(0, "research", target="biology")
 

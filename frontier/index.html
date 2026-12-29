@@ -16,6 +16,9 @@
   <strong>FRONTIER</strong><small>STARS! &nbsp; / &nbsp; LIVE COMMAND</small>
   <div class="spacer"></div>
   <button id="empire" hidden>Empire</button><span id="ore"></span><span id="clock"></span>
+  <select id="pace" aria-label="Simulation speed" hidden>
+    <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option>
+  </select>
   <button id="invite" hidden>Invite</button><button id="start" hidden>Start match</button>
 </header>
 <main>
@@ -61,7 +64,7 @@
   <h2 id="summary"></h2>
   <div id="income"></div>
   <div id="fields">
-    <article><h3>Propulsion</h3><p>+4 ly/s for new fleets</p><button data-field="drives"></button></article>
+    <article><h3>Propulsion</h3><p>+1 warp for new fleets</p><button data-field="drives"></button></article>
     <article><h3>Industry</h3><p>+15% ship production</p><button data-field="industry"></button></article>
     <article><h3>Biology</h3><p>+15M capacity, +25% growth</p><button data-field="biology"></button></article>
   </div>

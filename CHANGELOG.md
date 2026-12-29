@@ -8,6 +8,9 @@ produce different results from a 2.6j host for the same turn.
 
 ### Added
 
+- Frontier uses warp-squared travel for new fleets and defaults to half
+  speed. Hosts can adjust the clock. Frontier v3 saves remember the pace.
+
 - Frontier colonies grow according to habitat and can specialize in mining,
   shipbuilding or science. The new Empire panel ranks colonies and funds
   propulsion, industry and biology research. Frontier saves upgrade to v2.

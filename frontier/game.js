@@ -145,6 +145,9 @@ function update() {
     $("start").hidden = seat !== 0;
     $("start").textContent = {lobby:"Start match",paused:"Resume",live:"Pause",over:"Rematch"}[phase];
     $("invite").hidden = seat !== 0 || !lobby;
+    $("pace").hidden = !game.pace;
+    $("pace").disabled = seat !== 0 || phase === "over";
+    if (game.pace) $("pace").value = String(game.pace);
     $("clock").textContent = phase.toUpperCase() + " " + stamp(game.time);
     $("save").textContent = game.saveError ? "SAVE FAILED" :
         game.saved == null ? "" : "Saved " + stamp(game.saved);
@@ -158,12 +161,12 @@ function update() {
     $("stats").innerHTML = `<span><b>${Math.floor(p.ships)}</b>Ships</span><span><b>+${p.ore}</b>Base ore</span><span><b>${p.level}/2</b>Forges</span>`;
     $("forge").disabled = !live || !owned || p.level === 2 || stock[seat] < game.price;
     $("forge").textContent = p.level === 2 ? "Fully upgraded" : "Build forge  ·  30 ore";
-    $("forge").title = "Adds 0.45 ships/s and 6 ly/s launch speed";
+    $("forge").title = "Adds 0.45 base ships/s";
     const rally = world(game.rally[seat]);
     $("rally").disabled = !live || !owned;
     $("rally").textContent = rally === p ? "Cancel rally" : "Rally here";
     $("rally").title = "Every 12s colonies with 12+ ships send half here. Capitals stay on guard.";
-    $("supply").textContent = rally ? "Rally → "+rally.name+" · "+Math.ceil(game.supply-game.time)+"s" : "";
+    $("supply").textContent = rally ? "Rally → "+rally.name+" · "+Math.ceil((game.supply-game.time)/(game.pace || 1))+"s" : "";
     if (painted !== p.id + color(p)) portrait(p);
     const share = Number($("share").value);
     const count = Math.min(Math.floor(a.ships)-1,Math.floor(a.ships*share/100));
@@ -172,8 +175,10 @@ function update() {
     $("route").textContent = !valid ? "Select a world you control." :
         a.name + " → " + (b ? b.name : "Choose a destination");
     $("send").disabled = !live || !valid || count < 1 || !b;
-    const eta = b && Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(a.speed ?? (24+6*a.level)));
-    $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${eta}s` : "Launch fleet";
+    const distance = b && Math.hypot(b.x-a.x,b.y-a.y);
+    if (valid && b && a.warp) $("route").textContent += " · "+Math.round(distance)+" ly · Warp "+a.warp;
+    const eta = b && Math.ceil(distance/(a.speed ?? (24+6*a.level))/(game.pace || 1));
+    $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${stamp(eta)}` : "Launch fleet";
     $("houses").replaceChildren();
     houses.forEach((house,i) => {
         const owned = worlds.filter(p => p.owner === i);
@@ -306,7 +311,7 @@ function draw(now) {
     requestAnimationFrame(draw);
     if (!game) return;
     ctx.drawImage(background,0,0);
-    const time = game.time + (game.phase==="live" ? Math.min(.35,(now-received)/1000) : 0);
+    const time = game.time + (game.phase==="live" ? Math.min(.35,(now-received)/1000)*(game.pace || 1) : 0);
     ctx.setLineDash([4,5]);
     for (const f of game.fleets) path(world(f.source),world(f.target),color(f)+"70");
     if (world(target)) path(world(source),world(target),"#fff5b7");
@@ -407,6 +412,7 @@ $("share").oninput = update;
 $("send").onclick = () => command("send",{source,target,share:Number($("share").value)});
 $("rally").onclick = () => command("rally",{source:focus});
 $("forge").onclick = () => command("forge",{source:focus});
+$("pace").onchange = () => command("pace",{target:Number($("pace").value)});
 $("start").onclick = () => command({lobby:"start",over:"reset"}[game.phase] || "pause");
 $("invite").onclick = () => {
     $("url").value = location.origin+"/#join="+game.invite;
