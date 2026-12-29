@@ -81,6 +81,57 @@ function line(parent, left, right, tint) {
 }
 
 const researchButtons = document.querySelectorAll("[data-field]");
+const materials = ["Ironium", "Boranium", "Germanium"];
+const buildings = {mine:"Mine",factory:"Factory",defense:"SDI"};
+$("yard").onclick = () => { $("works").showModal(); update(); };
+$("done").onclick = () => $("works").close();
+for (const button of document.querySelectorAll("[data-build]")) {
+    button.onclick = () => command("build",{source:focus,target:button.dataset.build});
+}
+
+function production(p, live) {
+    const own = game.seat === p.owner;
+    $("yard").hidden = false;
+    const job = p.queue[0] || "ship", costs = game.builds[job];
+    const shortage = materials.filter((_,i)=>p.minerals[i]<costs[i] && (job!=="ship" || p.minerals[i]<.01));
+    $("yard").textContent = "Production · "+(own ? (shortage.length ? "Low "+shortage.join(", ") :
+        p.queue.length ? p.queue.length+" queued" : "Ships") : "Survey");
+    if (!$("works").open) return;
+    $("site").textContent = p.name+" · "+p.defense+" SDI";
+    $("deposits").replaceChildren();
+    materials.forEach((name,i)=>{
+        const rate = p.yieldRates ? "+"+p.yieldRates[i].toFixed(2)+"/s" : "Idle";
+        line($("deposits"),name+"  "+p.concentration[i]+"%",Math.floor(p.minerals[i])+" kt   "+rate,
+             ["#70c2ff","#83e887","#ffbf78"][i]);
+    });
+    $("labor").textContent = p.shipRate ? (5*p.shipRate).toFixed(2)+" work/s · Staff for "+p.operators+
+        " mines and "+p.operators+" factories" : "No active industry";
+    for (const button of document.querySelectorAll("[data-build]")) {
+        const item = button.dataset.build, cost = game.builds[item];
+        const limit = item==="defense" ? 10 : p.operators;
+        button.disabled = !own || !live || p.queue.length>=20 || p[item]+p.queue.filter(x=>x===item).length>=limit;
+        button.textContent = buildings[item]+" ("+p[item]+")\n"+cost[3]+" work"+
+            (item==="mine" ? "" : item==="factory" ? " · 4 Ge" : " · 5 each");
+    }
+    $("current").textContent = !p.shipRate ? "Inactive" : shortage.length ? "Waiting for "+shortage.join(", ") :
+        job==="ship" ? "Building ships as minerals allow" :
+        buildings[job]+" · "+stamp(Math.ceil((costs[3]-p.work)/(p.shipRate*5*game.pace)))+" remaining";
+    $("work").hidden = !p.queue.length;
+    $("work").max = costs[3];
+    $("work").value = p.work;
+    const jobs = $("jobs"), signature = [p.id,p.revision,own,live,...p.queue].join();
+    if (jobs.dataset.signature !== signature) {
+        jobs.dataset.signature = signature;
+        jobs.replaceChildren(...p.queue.map((item,i)=>{
+            const button = document.createElement("button");
+            button.disabled = !live || !own;
+            button.textContent = (i+1)+". "+buildings[item]+"   ×";
+            button.onclick = () => command("cancel",{source:p.id,target:i,share:p.revision});
+            return button;
+        }));
+    }
+}
+
 function economy(p, live) {
     $("empire").hidden = false;
     const seat = game.seat;
@@ -128,7 +179,7 @@ function economy(p, live) {
 }
 
 function rates(p) {
-    return p.shipRate.toFixed(2)+" ships · "+p.oreRate.toFixed(2)+" ore · "+p.scienceRate.toFixed(2)+" RP / s";
+    return p.shipRate.toFixed(2)+" ship cap · "+p.oreRate.toFixed(2)+" ore · "+p.scienceRate.toFixed(2)+" RP / s";
 }
 
 $("empire").onclick = () => { $("council").showModal(); update(); };
@@ -155,6 +206,7 @@ function update() {
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;
     if (game.tech) economy(p, live);
+    if (game.builds) production(p, live);
     $("name").textContent = p.name;
     $("owner").style.color = color(p);
     $("owner").textContent = (houses[p.owner] || "Independent") + (p.capital ? " • Capital" : "");
@@ -384,7 +436,7 @@ canvas.onpointermove = e => {
     if (!game) return;
     const x=e.offsetX, y=e.offsetY;
     const p = !drag && nearest(x,y);
-    $("tip").textContent = p ? p.name+" · "+Math.floor(p.ships)+" ships · "+p.ore+" ore" : "";
+    $("tip").textContent = p ? p.name+" · "+Math.floor(p.ships)+" ships · "+(game.builds ? p.defense+" SDI" : p.ore+" ore") : "";
     $("tip").style.left = Math.max(0,Math.min(width-260,x+14))+"px";
     $("tip").style.top = Math.max(0,y-44)+"px";
     if (drag) {

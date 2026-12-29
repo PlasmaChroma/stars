@@ -44,10 +44,11 @@ A rematch replaces the saved match. Use a new filename for a separate room.
 Keep the file private because it contains all seat keys. Only load your own
 trusted files and run one server per campaign file. This is a Frontier-only
 format, independent of classic Stars! saves. Opening an older Frontier
-campaign upgrades it to version 3 on the first checkpoint at startup.
-Back it up first if you need to return to the previous server. Existing
-worlds start with balanced production and base population, and each house
-starts with zero research points.
+campaign upgrades it to version 4 on the first checkpoint at startup.
+Back it up first if you need to return to the previous server. Version 1 worlds start with balanced production and base population,
+and each house starts with zero research points. Later saves retain colony
+and research progress. Pre-v4 colonies receive starting mines and stockpiles.
+Existing fleet arrival times are preserved in simulation seconds.
 
 ## Invite friends
 
@@ -76,16 +77,42 @@ Fleets already in flight keep their scheduled arrival on the simulation clock.
    your original capital. **Fit** returns to the full map.
 2. Click one of your worlds, then an independent or enemy world. Adjust the
    fleet share and launch. Shift-click a friendly destination to reinforce.
-   At least one ship stays behind. Each ship cancels one defender. An
+   At least one ship stays behind. After SDI interception each ship cancels one defender. An
    attacker needs surviving ships to take a world. Defenders keep growing
    in transit, so allow a margin. Click a capture in the feed to locate it.
-3. At 100M people with balanced production, colonies produce 0.35 ships per second and capitals produce 0.9.
+3. At 100M people with balanced production, unmodified colonies can produce 0.35 ships per second and capitals 0.9 if supplied.
    At that population, every world contributes its ore rating per five seconds to your treasury.
    Spend 30 ore on a forge for another 0.45 ships per second at base productivity. Each world can hold two forges.
 4. Select a friendly system and choose **Rally here** to concentrate forces.
    Every 12 seconds, each other non-capital colony with at least 12 ships
    sends half its fleet there. Select the same world to cancel. Losing the
    rally point cancels future shipments. Fleets already en route keep moving.
+
+## Planetary production
+
+Select a world and open **Production**. The three percentages are local
+mineral concentrations. A staffed mine on a 60% ironium deposit produces
+0.6 kt per simulation second before policy modifiers. Mining doubles
+extraction and Shipyard halves it. Deposits do not deplete yet. The
+empire-wide ore balance still pays for forges separately.
+
+Queue up to 20 installations. The first job gets all work and waits for
+local minerals if necessary. Click its × to cancel and lose partial work.
+Minerals are consumed on completion. A capture clears outstanding jobs but
+preserves minerals and industrial installations.
+
+| Item | Work | Local cost | Effect |
+|---|---:|---|---|
+| Mine | 5 | None | Extracts all three minerals |
+| Factory | 10 | 4 kt germanium | Adds 0.4 base work/s |
+| SDI | 15 | 5 kt of each | Intercepts up to three attacking ships once |
+| Ship | 5 | 2 kt ironium and 1 kt boranium | Automatic when the queue is empty |
+
+Colonies staff one mine and one factory per 5 million people, with a minimum
+of two each. Each world can build ten SDI batteries. The ship output shown
+in the council is potential capacity before construction and shortages.
+Installation costs follow the standard Stars! settings. Work rates, combat,
+and the generic ship recipe are Frontier adaptations.
 
 ## Economy and research
 

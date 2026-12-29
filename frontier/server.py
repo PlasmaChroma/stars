@@ -15,6 +15,7 @@ import time
 import sys
 
 from game import Game, HOUSES, settle
+import production
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -57,7 +58,7 @@ class Room:
     @classmethod
     def restore(cls, path):
         data = json.loads(path.read_text(encoding="utf8"))
-        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3"):
+        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3", "frontier-4"):
             raise ValueError("Unsupported campaign format")
         state = data["game"]
         rows = [(p["x"], p["y"], p["name"]) for p in state["worlds"]]
@@ -68,6 +69,9 @@ class Room:
             state.update(tech=room.game.tech, science=room.game.science)
         if data["format"] in ("frontier-1", "frontier-2"):
             state["pace"] = room.game.pace
+        if data["format"] in ("frontier-2", "frontier-3"):
+            for p in state["worlds"]:
+                production.initialize(p)
         if (state.keys() != vars(room.game).keys() or
                 state["pace"] not in (.25, .5, 1) or
                 not 1 <= len(data["keys"]) == state["humans"] <= len(HOUSES) or
@@ -91,7 +95,7 @@ class Room:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", delete=False,
                                              dir=self.campaign.parent) as out:
                 temp = Path(out.name)
-                json.dump(dict(format="frontier-3", keys=self.keys, invite=self.invite,
+                json.dump(dict(format="frontier-4", keys=self.keys, invite=self.invite,
                                game=vars(self.game)), out, allow_nan=False)
                 out.flush()
                 os.fsync(out.fileno())

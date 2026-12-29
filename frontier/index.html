@@ -44,6 +44,7 @@
       <div id="production"></div>
     </div>
     <div class="row"><button id="forge">Build forge</button><button id="rally">Rally here</button></div>
+    <button hidden id="yard">Production</button>
     <div id="supply"></div>
   </section>
   <section>
@@ -59,6 +60,23 @@
   </section>
   <section><label>04 &nbsp; / &nbsp; CAPTURES</label><div id="feed"></div></section>
 </aside>
+<dialog id="works">
+  <div class="row"><label>PLANETARY PRODUCTION</label><div class="spacer"></div><button id="done">Map</button></div>
+  <h2 id="site"></h2>
+  <div id="deposits"></div>
+  <p id="labor"></p>
+  <div id="builds">
+    <button data-build="mine">Mine</button>
+    <button data-build="factory">Factory</button>
+    <button data-build="defense">SDI</button>
+  </div>
+  <p>Mines extract local minerals. Factories add 0.4 base work/s. Each SDI battery intercepts up to three attacking ships once.</p>
+  <label>BUILD QUEUE</label>
+  <p id="current"></p>
+  <progress id="work"></progress>
+  <div id="jobs"></div>
+  <p>Idle yards build ships for 2 ironium, 1 boranium and 5 work each. Canceling the first job loses its work.</p>
+</dialog>
 <dialog id="council">
   <div class="row"><label>IMPERIAL COUNCIL</label><div class="spacer"></div><button id="back">Back to map</button></div>
   <h2 id="summary"></h2>

@@ -2,6 +2,8 @@
 
 from math import hypot, isfinite
 
+import production
+
 HOUSES = ("Meridian", "Ember", "Iris", "Sol")
 PRICE = 30
 YEAR = 6  # simulation seconds per travel year
@@ -14,6 +16,7 @@ def settle(p):
     # Map reports supply geography only. Derive stable environments without
     # consuming the classic game's random stream.
     habitat = 100 if p["capital"] else 40 + (p["x"] * 17 + p["y"] * 7) % 61
+    production.initialize(p)
     p.update(habitat=habitat, population=100 if p["capital"] else 10, policy="balanced")
 
 
@@ -22,6 +25,7 @@ def output(p, levels):
     policy = p["policy"]
     ore = p["ore"] / 5 * workforce
     ships = (.35 + .55 * p["capital"] + .45 * p["level"]) * workforce
+    ships += .08 * min(p["factory"], production.operators(p))
     science = p["population"] / 200
     if policy == "mining":
         ore *= 2
@@ -72,9 +76,10 @@ class Game:
         self.winner = None
 
     def snapshot(self):
-        worlds = [dict(p, **output(p, self.tech[p["owner"]])) if p["owner"] >= 0 else p
+        worlds = [dict(p, **output(p, self.tech[p["owner"]]),
+                       yieldRates=production.extraction(p), operators=production.operators(p)) if p["owner"] >= 0 else p
                   for p in self.worlds]
-        return dict(worlds=worlds, tech=self.tech, science=self.science, costs=TECH_COST,
+        return dict(worlds=worlds, builds=production.COSTS, tech=self.tech, science=self.science, costs=TECH_COST,
                     homes=self.homes, houses=HOUSES,
                     humans=self.humans, stock=self.stock, fleets=self.fleets,
                     events=self.events, time=self.time, pace=self.pace, phase=self.phase,
@@ -112,6 +117,18 @@ class Game:
         a = self.world(source)
         if a["owner"] != seat:
             raise ValueError("Select one of your worlds")
+        if action == "build":
+            production.enqueue(a, target)
+            return
+        if action == "cancel":
+            if (type(share) is not int or share != a["revision"] or
+                    type(target) is not int or not 0 <= target < len(a["queue"])):
+                raise ValueError("Unknown queue entry")
+            a["queue"].pop(target)
+            a["revision"] += 1
+            if target == 0:
+                a["work"] = 0.
+            return
         if action == "policy":
             if target not in POLICIES:
                 raise ValueError("Unknown colony policy")
@@ -154,6 +171,13 @@ class Game:
             else:
                 policy = "mining" if p["ore"] == 3 and self.stock[seat] < PRICE else "balanced"
             self.order(seat, "policy", p["id"], policy)
+            if not p["queue"]:
+                if p["mine"] < min(9, production.operators(p)) and min(p["minerals"][:2]) < 8:
+                    self.order(seat, "build", p["id"], "mine")
+                elif p["factory"] < min(4, production.operators(p)) and production.available(p, "factory"):
+                    self.order(seat, "build", p["id"], "factory")
+                elif p["capital"] and p["defense"] < 5 and production.available(p, "defense"):
+                    self.order(seat, "build", p["id"], "defense")
         if self.stock[seat] >= PRICE:
             sites = [p for p in owned if p["level"] < 2]
             if sites:
@@ -193,7 +217,7 @@ class Game:
                 rates = output(p, levels)
                 self.stock[seat] += dt * rates["oreRate"]
                 self.science[seat] += dt * rates["scienceRate"]
-                p["ships"] += dt * rates["shipRate"]
+                production.produce(p, dt, rates["shipRate"])
         pending = []
         for f in sorted(self.fleets, key=lambda f: f["end"]):
             if self.time < f["end"]:
@@ -204,11 +228,15 @@ class Game:
             if b["owner"] == seat:
                 b["ships"] += f["ships"]
             else:
-                b["ships"] -= f["ships"]
+                # Each SDI battery intercepts up to three attackers once.
+                intercepted = min(b["defense"] * 3, f["ships"])
+                b["defense"] -= (intercepted + 2) // 3
+                b["ships"] -= f["ships"] - intercepted
                 if b["ships"] < 0:
                     if b["owner"] >= 0 and self.rally[b["owner"]] == b["id"]:
                         self.rally[b["owner"]] = None
-                    b.update(owner=seat, ships=-b["ships"], policy="balanced",
+                    b.update(owner=seat, ships=-b["ships"], policy="balanced", queue=[], work=0.,
+                             revision=b["revision"] + 1,
                              population=min(b["population"], b["habitat"] + 15 * self.tech[seat]["biology"]))
                     self.events.insert(0, [self.time, seat, b["id"]])
                     del self.events[8:]

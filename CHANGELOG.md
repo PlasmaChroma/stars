@@ -8,6 +8,10 @@ produce different results from a 2.6j host for the same turn.
 
 ### Added
 
+- Frontier v4 adds local ironium, boranium and germanium, staffed mines
+  and factories, and queued planetary defenses. Shipbuilding consumes
+  local minerals and shares industrial capacity with construction.
+
 - Frontier uses warp-squared travel for new fleets and defaults to half
   speed. Hosts can adjust the clock. Frontier v3 saves remember the pace.
 
