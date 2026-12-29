@@ -19,10 +19,10 @@ class EconomyTests(unittest.TestCase):
         for seat, target in ((1, "science"), (0, "unknown")):
             with self.assertRaises(ValueError):
                 game.order(seat, "policy", 0, target)
-        for policy, ore, ships, science in (("balanced", .6, .9, .5),
-                                            ("science", .6, .45, 1.5),
-                                            ("shipyard", .3, 1.35, .5),
-                                            ("mining", 1.2, .45, .5)):
+        for policy, ore, ships, science in (("balanced", .6, .18, .5),
+                                            ("science", .6, .09, 1.5),
+                                            ("shipyard", .3, .27, .5),
+                                            ("mining", 1.2, .09, .5)):
             game.order(0, "policy", 0, policy)
             p = game.snapshot()["worlds"][0]
             self.assertAlmostEqual(p["oreRate"], ore)
@@ -46,7 +46,7 @@ class EconomyTests(unittest.TestCase):
         game = self.game
         game.science[0] = sum(TECH_COST) + TECH_COST[0]
         game.order(0, "research", target="industry")
-        self.assertAlmostEqual(game.snapshot()["worlds"][0]["shipRate"], .9 * 1.15)
+        self.assertAlmostEqual(game.snapshot()["worlds"][0]["shipRate"], .18 * 1.15)
         for _ in TECH_COST:
             game.order(0, "research", target="biology")
         game.tick(100)

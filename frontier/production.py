@@ -6,7 +6,7 @@ COSTS = {
     "mine": (0, 0, 0, 5),
     "factory": (0, 0, 4, 10),
     "defense": (5, 5, 5, 15),
-    "ship": (2, 1, 0, 5),
+    "ship": (2, 1, 0, 25),
 }
 
 
@@ -47,10 +47,10 @@ def enqueue(p, item):
     p["queue"].append(item)
 
 
-def produce(p, dt, capacity):
+def produce(p, dt, work_rate):
     for i, rate in enumerate(extraction(p)):
         p["minerals"][i] += dt * rate
-    work = dt * capacity * COSTS["ship"][3]
+    work = dt * work_rate
     while p["queue"]:
         item = p["queue"][0]
         cost = COSTS[item]

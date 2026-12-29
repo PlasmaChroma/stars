@@ -11,8 +11,14 @@ class ProductionTests(unittest.TestCase):
         self.g.order(0, "start")
         self.p = self.g.worlds[0]
 
+    def test_idle_yard_capacity(self):
+        self.g.tick(50)
+        self.assertAlmostEqual(self.p["ships"], 42 + 9)
+        self.assertAlmostEqual(self.p["minerals"][0], 30 + 50 * 3.6 - 18)
+        self.assertAlmostEqual(self.p["minerals"][1], 20 + 50 * 3 - 9)
+
     def test_local_shortage_and_recovery(self):
-        self.p.update(minerals=[0, 0, 0], mine=0)
+        self.p.update(minerals=[0, 0, 0], mine=0, concentration=[20, 50, 40])
         self.g.order(0, "build", 0, "factory")
         self.g.tick(5)
         self.assertEqual(self.p["work"], 0)
@@ -23,7 +29,7 @@ class ProductionTests(unittest.TestCase):
         self.g.tick(2)
         self.assertEqual(self.p["mine"], 1)
         self.g.tick(1)
-        self.assertAlmostEqual(self.p["ships"], 42.3)
+        self.assertAlmostEqual(self.p["ships"], 42.1)
 
     def test_build_cost_and_queue_changes(self):
         self.g.order(0, "build", 0, "factory")

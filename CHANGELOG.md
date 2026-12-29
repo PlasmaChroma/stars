@@ -8,6 +8,10 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- Frontier ships take 25 work per hull, up from 5. This reduces maximum
+  ship production by 80% in both modes. Mineral costs and construction
+  times for mines, factories and defenses stay the same.
+
 - Frontier standings are now in the top bar’s Score dialog. The save time
   stays visible in System Intel.
 

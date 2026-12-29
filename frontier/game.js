@@ -114,7 +114,9 @@ function production(p, live) {
         line($("deposits"),name+"  "+p.concentration[i]+"%",Math.floor(p.minerals[i])+" kt   "+rate,
              mineralColors[i]);
     });
-    $("labor").textContent = p.shipRate ? (5*p.shipRate).toFixed(2)+" work/s · Staff for "+p.operators+
+    const workRate = p.workRate ?? p.shipRate * game.builds.ship[3];
+    $("shipWork").textContent = game.builds.ship[3];
+    $("labor").textContent = workRate ? workRate.toFixed(2)+" work/s · Staff for "+p.operators+
         " mines and "+p.operators+" factories" : "No active industry";
     for (const button of document.querySelectorAll("[data-build]")) {
         const item = button.dataset.build, cost = game.builds[item];
@@ -125,7 +127,7 @@ function production(p, live) {
     }
     $("current").textContent = !p.shipRate ? "Inactive" : shortage.length ? "Waiting for "+shortage.join(", ") :
         job==="ship" ? "Building ships as minerals allow" :
-        buildings[job]+" · "+stamp(Math.ceil((costs[3]-p.work)/(p.shipRate*5*game.pace)))+" remaining";
+        buildings[job]+" · "+stamp(Math.ceil((costs[3]-p.work)/(workRate*game.pace)))+" remaining";
     $("work").hidden = !p.queue.length;
     $("work").max = costs[3];
     $("work").value = p.work;
@@ -309,7 +311,7 @@ function update() {
         `<span title="Fuel capacity 200"><b>${Math.floor(p.fuel)}</b>Fuel</span>`);
     $("forge").disabled = !live || !owned || p.level === 2 || stock[seat] < game.price;
     $("forge").textContent = p.level === 2 ? "Fully upgraded" : "Build forge  ·  30 ore";
-    $("forge").title = "Adds 0.45 base ships/s";
+    $("forge").title = "Adds 2.25 base work/s";
     const rally = world(game.rally[seat]);
     $("rally").disabled = !live || !owned;
     $("rally").textContent = rally === p ? "Cancel rally" : "Rally here";

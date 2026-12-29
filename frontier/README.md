@@ -117,9 +117,9 @@ Fleets already in flight keep their scheduled arrival on the simulation clock.
    At least one ship stays behind. In Conquest, after SDI interception each ship cancels one defender. An
    attacker needs surviving ships to take a world. Defenders keep growing
    in transit, so allow a margin. Click a capture in the feed to locate it.
-3. At 100M people with balanced production, unmodified colonies can produce 0.35 ships per second and capitals 0.9 if supplied.
+3. At 100M people with balanced production, unmodified colonies can produce 0.07 ships per simulation second and capitals 0.18 if supplied.
    At that population, every world contributes its ore rating per five seconds to your treasury.
-   Spend 30 ore on a forge for another 0.45 ships per second at base productivity. Each world can hold two forges.
+   Spend 30 ore on a forge for another 0.09 ships per simulation second at base productivity. Each world can hold two forges.
 4. Select a friendly system and choose **Rally here** to concentrate forces.
    Every 12 seconds, each other non-capital colony with at least 12 ships
    sends half its fleet there. Select the same world to cancel. Losing the
@@ -149,7 +149,7 @@ preserves minerals and industrial installations.
 | Mine | 5 | None | Extracts all three minerals |
 | Factory | 10 | 4 kt germanium | Adds 0.4 base work/s |
 | SDI | 15 | 5 kt of each | Intercepts up to three attacking ships once |
-| Ship | 5 | 2 kt ironium and 1 kt boranium | Automatic when the queue is empty |
+| Ship | 25 | 2 kt ironium and 1 kt boranium | Automatic when the queue is empty |
 
 Colonies staff one mine and one factory per 5 million people, with a minimum
 of two each. Each world can build ten SDI batteries. The ship output shown

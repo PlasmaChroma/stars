@@ -24,23 +24,24 @@ def output(p, levels):
     workforce = .5 + p["population"] / 200
     policy = p["policy"]
     ore = p["ore"] / 5 * workforce
-    ships = (.35 + .55 * p["capital"] + .45 * p["level"]) * workforce
-    ships += .08 * min(p["factory"], production.operators(p))
+    work = (1.75 + 2.75 * p["capital"] + 2.25 * p["level"]) * workforce
+    work += .4 * min(p["factory"], production.operators(p))
     science = p["population"] / 200
     if policy == "mining":
         ore *= 2
-        ships *= .5
+        work *= .5
     elif policy == "shipyard":
-        ships *= 1.5
+        work *= 1.5
         ore *= .5
     elif policy == "science":
         science *= 3
-        ships *= .5
+        work *= .5
     if p.get("trait") == "engineers":
-        ships *= 1.2
+        work *= 1.2
     if p.get("trait") == "scholars":
         science *= 1.4
-    return dict(oreRate=ore, shipRate=ships * (1 + .15 * levels["industry"]),
+    work *= 1 + .15 * levels["industry"]
+    return dict(oreRate=ore, workRate=work, shipRate=work / production.COSTS["ship"][3],
                 scienceRate=science, warp=6 + levels["drives"], speed=(6 + levels["drives"]) ** 2 / YEAR)
 
 
@@ -252,7 +253,7 @@ class Game:
                 rates = output(p, levels)
                 self.stock[seat] += dt * rates["oreRate"]
                 self.science[seat] += dt * rates["scienceRate"]
-                production.produce(p, dt, rates["shipRate"])
+                production.produce(p, dt, rates["workRate"])
         pending = []
         for f in sorted(self.fleets, key=lambda f: f["end"]):
             if self.time < f["end"]:
