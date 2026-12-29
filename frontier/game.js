@@ -95,13 +95,50 @@ const mineralColors = ["#70c2ff","#83e887","#ffcf70"];
 const buildings = {mine:"Mine",factory:"Factory",defense:"SDI"};
 $("yard").onclick = () => { $("works").showModal(); update(); };
 $("done").onclick = () => $("works").close();
-for (const button of document.querySelectorAll("[data-build]")) {
+const buildButtons = document.querySelectorAll("[data-build]");
+for (const button of buildButtons) {
+    if (button.closest("#quickBuild")) {
+        const count = document.createElement("span"), bar = document.createElement("span");
+        count.className = "built";
+        bar.className = "capacity";
+        button.append(count,bar);
+    }
     button.onclick = () => command("build",{source:focus,target:button.dataset.build});
+}
+
+function buildControls(p, live) {
+    const idle = [];
+    for (const button of buildButtons) {
+        const item = button.dataset.build, cost = game.builds[item];
+        const limit = item==="defense" ? 10 : p.operators;
+        const active = Math.min(p[item],item==="defense" ? (p.defenseCrews ?? 10) : limit);
+        const queued = p.queue.filter(x=>x===item).length;
+        const full = p[item]+queued>=limit;
+        const price = cost[3]+" work"+(item==="mine" ? "" : item==="factory" ? " · 4 Ge" : " · 5 each");
+        button.disabled = !live || p.queue.length>=20 || full;
+        const count = button.querySelector(".built");
+        if (!count) {
+            button.textContent = buildings[item]+" ("+p[item]+")\n"+price;
+            continue;
+        }
+        const name = button.querySelector("span").textContent;
+        const reason = !live ? "Match inactive" : full ? "At capacity" :
+            p.queue.length>=20 ? "Queue full" : "Queue one";
+        button.title = name+" · "+active+" active · "+queued+" queued · "+price+" · "+reason;
+        button.setAttribute("aria-label",name+", "+p[item]+" built of "+limit+", "+queued+" queued. "+reason);
+        count.textContent = p[item]+"/"+limit+(queued ? " +"+queued : "");
+        button.style.setProperty("--active",100*active/limit+"%");
+        button.style.setProperty("--built",100*Math.min(1,p[item]/limit)+"%");
+        button.style.setProperty("--reserved",100*Math.min(1,(p[item]+queued)/limit)+"%");
+        if (active<p[item]) idle.push(name+" "+(p[item]-active));
+    }
+    $("idle").textContent = idle.length ? "Unstaffed · "+idle.join(" · ") : "";
 }
 
 function production(p, live) {
     const own = game.seat === p.owner;
     $("yard").hidden = false;
+    buildControls(p, live && own);
     const job = p.queue[0] || "ship", costs = game.builds[job];
     const shortage = materials.filter((_,i)=>p.minerals[i]<costs[i] && (job!=="ship" || p.minerals[i]<.01));
     $("yard").textContent = "Production · "+(own ? (shortage.length ? "Low "+shortage.join(", ") :
@@ -118,13 +155,6 @@ function production(p, live) {
     $("shipWork").textContent = game.builds.ship[3];
     $("labor").textContent = workRate ? workRate.toFixed(2)+" work/s · Staff for "+p.operators+
         " mines and "+p.operators+" factories, "+(p.defenseCrews ?? 10)+" defenses" : "No active industry";
-    for (const button of document.querySelectorAll("[data-build]")) {
-        const item = button.dataset.build, cost = game.builds[item];
-        const limit = item==="defense" ? 10 : p.operators;
-        button.disabled = !own || !live || p.queue.length>=20 || p[item]+p.queue.filter(x=>x===item).length>=limit;
-        button.textContent = buildings[item]+" ("+p[item]+")\n"+cost[3]+" work"+
-            (item==="mine" ? "" : item==="factory" ? " · 4 Ge" : " · 5 each");
-    }
     $("current").textContent = !p.shipRate ? "Inactive" : shortage.length ? "Waiting for "+shortage.join(", ") :
         job==="ship" ? "Building ships as minerals allow" :
         buildings[job]+" · "+stamp(Math.ceil((costs[3]-p.work)/(workRate*game.pace)))+" remaining";
@@ -296,6 +326,7 @@ function update() {
     $("ore").textContent = "◆ " + Math.floor(stock[seat]) + " ORE";
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;
+    $("installations").hidden = !owned || !game.builds;
     surveyPanel(p, owned);
     if (game.tech) economy(p, live);
     if (game.builds && (!game.race || owned)) production(p, live);

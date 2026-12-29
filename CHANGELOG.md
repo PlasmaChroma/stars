@@ -8,6 +8,9 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- The Frontier planet sidebar now has illustrated buttons to queue mines,
+  factories and defenses, with bars for active, idle and queued units.
+
 - Frontier keeps ten SDI build slots per world. Defense crews scale with population.
   Unstaffed defenses stay installed but cannot intercept attacks.
 

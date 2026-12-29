@@ -133,6 +133,12 @@ green race ideals for gravity, temperature and radiation. Each mineral bar
 uses a fixed 0–100% scale. The adjacent stock figure is the amount stored
 on your colony in kilotons. A dash means the stock is unavailable.
 
+On your colony, click **Mines**, **Factories** or **Defenses** to queue one
+installation. Counts show built units over the current build limit, with
+pending orders after the plus sign. Solid bars show active installations,
+gray shows unstaffed units and stripes show pending orders. Open
+**Production** to see the full queue, costs and cancellation controls.
+
 Select a world and open **Production**. The three percentages are local
 mineral concentrations. A staffed mine on a 60% ironium deposit produces
 0.6 kt per simulation second before policy modifiers. Mining doubles

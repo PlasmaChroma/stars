@@ -139,3 +139,23 @@ aside section:first-child{padding-block:14px}
 #standings th,#visibility{color:var(--muted);font-size:12px}
 #visibility{margin:14px 0 0}
 @media(min-width:1041px) and (max-width:1200px){header{gap:9px;padding:0 12px}header button{padding:8px}}
+
+#installations{margin-top:10px}
+#quickBuild{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#quickBuild button{position:relative;margin:0;padding:5px 6px 7px;display:grid;gap:3px;font-size:12px;color:var(--ink);background:linear-gradient(#17293b,#0e1b2b)}
+#quickBuild [data-build=mine]{--ink:#ffcf83}
+#quickBuild [data-build=factory]{--ink:#83d9f9}
+#quickBuild [data-build=defense]{--ink:#c8adff}
+#quickBuild button:enabled:after{content:"+";position:absolute;right:4px;top:0;font-size:15px}
+#quickBuild button:enabled:hover{border-color:var(--ink)}
+#quickBuild button:active:enabled{transform:translateY(1px)}
+#quickBuild button:disabled{opacity:.82}
+#quickBuild svg{display:block;width:100%;height:33px;margin:auto;color:inherit;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.5}
+#quickBuild .land{fill:currentColor;opacity:.16}
+#quickBuild .light{fill:currentColor;stroke:none}
+#quickBuild .solid{fill:#122237}
+.built{font:12px monospace;color:#e2edfa}
+.capacity{height:6px;border-radius:2px;background:
+  linear-gradient(to right,var(--ink) var(--active),#68788b var(--active) var(--built),transparent var(--built) var(--reserved),#2a3b50 var(--reserved)),
+  repeating-linear-gradient(120deg,var(--ink) 0 2px,#24344b 2px 4px)}
+#idle:not(:empty){margin-top:6px;color:#ffcf83;font-size:12px}

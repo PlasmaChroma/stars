@@ -63,6 +63,41 @@
       </select>
       <div id="production"></div>
     </div>
+    <div id="installations" hidden>
+      <div class="mineral-head"><span>Built / Max</span><span>Click to queue</span></div>
+      <div id="quickBuild">
+        <button data-build="mine">
+          <svg viewBox="0 0 80 36" aria-hidden="true">
+            <path class="land" d="M0 33L12 18 20 24 36 11 57 30 68 21 80 33Z"/>
+            <path d="M6 33H74M18 33L29 7H38L47 33M23 21H42M20 29L38 10M43 25L29 10M25 7H43L60 17"/>
+            <circle cx="34" cy="7" r="4"/><path d="M60 17V24M53 24H67L64 31H56Z"/>
+            <path class="light" d="M28 33V26H37V33"/>
+          </svg>
+          <span>Mines</span>
+        </button>
+        <button data-build="factory">
+          <svg viewBox="0 0 80 36" aria-hidden="true">
+            <path class="land" d="M6 33L14 25 32 30 53 12 77 33Z"/>
+            <path d="M15 22L17 5H23L25 20M28 20L30 9H36L38 21M17 9H23M30 13H36"/>
+            <path class="solid" d="M11 33V21L30 15V21L48 15V21L67 15V33Z"/>
+            <path d="M5 33H74M53 33V26H62V33"/>
+            <path class="light" d="M18 25H24V28H18ZM30 25H36V28H30ZM42 25H48V28H42Z"/>
+          </svg>
+          <span>Factories</span>
+        </button>
+        <button data-build="defense">
+          <svg viewBox="0 0 80 36" aria-hidden="true">
+            <path class="land" d="M3 33A37 31 0 0 1 77 33Z"/>
+            <path d="M10 33A30 27 0 0 1 70 33M5 33H75M20 33L25 26H55L60 33"/>
+            <path class="solid" d="M31 26V20Q40 10 49 20V26Z"/>
+            <path d="M40 15L53 6 56 9 46 18M28 22H52"/>
+            <path class="light" d="M33 29H47V31H33Z"/>
+          </svg>
+          <span>Defenses</span>
+        </button>
+      </div>
+      <div id="idle"></div>
+    </div>
     <div class="row"><button id="forge">Build forge</button><button id="rally">Rally here</button></div>
     <button hidden id="yard">Production</button>
     <div id="supply"></div>
