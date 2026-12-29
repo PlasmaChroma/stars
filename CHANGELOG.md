@@ -6,6 +6,11 @@ produce different results from a 2.6j host for the same turn.
 
 ## Unreleased
 
+### Changed
+
+- Frontier fleet lines run from the moving ship to its destination.
+  The full course preview clears after launch.
+
 ### Added
 
 - New Frontier matches use Expedition rules with player-specific scans,

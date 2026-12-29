@@ -47,7 +47,10 @@ async function command(action, args = {}) {
             resize();
         }
         if (first || rematch) select(game.homes[game.seat]);
-        if (["send","survey","haul","settle"].includes(action)) message("Fleet dispatched");
+        if (["send","survey","haul","settle","route"].includes(action)) {
+            if (args.source===source && args.target===target) preview = false;
+            message(action==="route" ? "Supply route set" : "Fleet dispatched");
+        }
         if (action === "race") $("people").close();
         if (action === "design") $("blueprint").close();
         update();
@@ -59,7 +62,7 @@ async function command(action, args = {}) {
     }
 }
 
-let transferring = false;
+let transferring = false, preview = false;
 function select(id, targeting = false) {
     targeting ||= transferring;
     transferring = false;
@@ -70,6 +73,7 @@ function select(id, targeting = false) {
     } else {
         target = id===source ? null : id;
     }
+    preview = target != null;
     update();
 }
 
@@ -383,8 +387,17 @@ function draw(now) {
         }
     }
     ctx.setLineDash([4,5]);
-    for (const f of game.fleets) path(world(f.source),world(f.target),color(f)+"70");
-    if (world(target)) path(world(source),world(target),"#fff5b7");
+    // Use the same position for the course and the hull, including during zoom.
+    const positions = game.fleets.map(f=>{
+        const a = world(f.source), b = world(f.target);
+        const t = f.end<=f.start ? 1 : Math.max(0, Math.min(1,(time-f.start)/(f.end-f.start)));
+        const point = {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t};
+        if (t<1) path(point,b,color(f)+"70");
+        return point;
+    });
+    if (preview && world(target) && world(source).owner===game.seat) {
+        path(world(source),world(target),"#fff5b7");
+    }
     ctx.setLineDash([]);
     const labels = [];
     for (const p of game.worlds) {
@@ -434,11 +447,10 @@ function draw(now) {
         ctx.font = "11px monospace";
         ctx.fillText(c.ships,x+12,y-7);
     }
-    for (const f of game.fleets) {
+    for (const [i,f] of game.fleets.entries()) {
         const a = world(f.source), b = world(f.target);
-        const t = Math.min(1,(time-f.start)/Math.max(.001,f.end-f.start));
         ctx.save();
-        ctx.translate(screenX(a)*(1-t)+screenX(b)*t,screenY(a)*(1-t)+screenY(b)*t);
+        ctx.translate(screenX(positions[i]),screenY(positions[i]));
         ctx.rotate(Math.atan2(a.y-b.y,b.x-a.x));
         glow(ctx,-6,0,13,color(f));
         ctx.fillStyle = color(f);
