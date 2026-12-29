@@ -36,6 +36,10 @@ def output(p, levels):
     elif policy == "science":
         science *= 3
         ships *= .5
+    if p.get("trait") == "engineers":
+        ships *= 1.2
+    if p.get("trait") == "scholars":
+        science *= 1.4
     return dict(oreRate=ore, shipRate=ships * (1 + .15 * levels["industry"]),
                 scienceRate=science, warp=6 + levels["drives"], speed=(6 + levels["drives"]) ** 2 / YEAR)
 
@@ -75,7 +79,7 @@ class Game:
         self.phase = "lobby"
         self.winner = None
 
-    def snapshot(self):
+    def snapshot(self, seat=None):
         worlds = [dict(p, **output(p, self.tech[p["owner"]]),
                        yieldRates=production.extraction(p), operators=production.operators(p)) if p["owner"] >= 0 else p
                   for p in self.worlds]
@@ -155,6 +159,12 @@ class Game:
                                 start=self.time, end=self.time + distance(a, b) / speed))
 
     def automate(self, seat):
+        owned = self.manage(seat)
+        if not owned:
+            return
+        self.attack(seat, owned)
+
+    def manage(self, seat):
         owned = [p for p in self.worlds if p["owner"] == seat]
         if not owned:
             return
@@ -182,6 +192,9 @@ class Game:
             sites = [p for p in owned if p["level"] < 2]
             if sites:
                 self.order(seat, "forge", max(sites, key=lambda p: p["ships"])["id"])
+        return owned
+
+    def attack(self, seat, owned):
         # Concentrate reserves for assaults on fortified capitals.
         enemies = [self.worlds[i] for i in self.homes if self.worlds[i]["owner"] != seat]
         if len(owned) >= 6 and enemies:
@@ -203,6 +216,28 @@ class Game:
                 self.order(seat, "send", a["id"], b["id"], 70)
                 inbound.add(b["id"])
 
+    def reinforce(self, seat, p, target):
+        self.order(seat, "send", p["id"], target, 50)
+
+    def arrive(self, f):
+        b = self.worlds[f["target"]]
+        seat = f["owner"]
+        if b["owner"] == seat:
+            b["ships"] += f["ships"]
+        else:
+            # Each SDI battery intercepts up to three attackers once.
+            intercepted = min(b["defense"] * 3, f["ships"])
+            b["defense"] -= (intercepted + 2) // 3
+            b["ships"] -= f["ships"] - intercepted
+            if b["ships"] < 0:
+                if b["owner"] >= 0 and self.rally[b["owner"]] == b["id"]:
+                    self.rally[b["owner"]] = None
+                b.update(owner=seat, ships=-b["ships"], policy="balanced", queue=[], work=0.,
+                         revision=b["revision"] + 1,
+                         population=min(b["population"], b["habitat"] + 15 * self.tech[seat]["biology"]))
+                self.events.insert(0, [self.time, seat, b["id"]])
+                del self.events[8:]
+
     def tick(self, dt):
         if self.phase != "live" or not isfinite(dt) or dt <= 0:
             return
@@ -223,23 +258,7 @@ class Game:
             if self.time < f["end"]:
                 pending.append(f)
                 continue
-            b = self.worlds[f["target"]]
-            seat = f["owner"]
-            if b["owner"] == seat:
-                b["ships"] += f["ships"]
-            else:
-                # Each SDI battery intercepts up to three attackers once.
-                intercepted = min(b["defense"] * 3, f["ships"])
-                b["defense"] -= (intercepted + 2) // 3
-                b["ships"] -= f["ships"] - intercepted
-                if b["ships"] < 0:
-                    if b["owner"] >= 0 and self.rally[b["owner"]] == b["id"]:
-                        self.rally[b["owner"]] = None
-                    b.update(owner=seat, ships=-b["ships"], policy="balanced", queue=[], work=0.,
-                             revision=b["revision"] + 1,
-                             population=min(b["population"], b["habitat"] + 15 * self.tech[seat]["biology"]))
-                    self.events.insert(0, [self.time, seat, b["id"]])
-                    del self.events[8:]
+            self.arrive(f)
         self.fleets = pending
         if self.time >= self.next_supply:
             self.next_supply += 12
@@ -249,7 +268,7 @@ class Game:
                     continue
                 target = self.rally[seat]
                 if target is not None and target != p["id"]:
-                    self.order(seat, "send", p["id"], target, 50)
+                    self.reinforce(seat, p, target)
         capitals = {self.worlds[i]["owner"] for i in self.homes}
         if len(capitals) == 1:
             self.winner = capitals.pop()

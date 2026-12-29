@@ -16,6 +16,7 @@ import sys
 
 from game import Game, HOUSES, settle
 import production
+from expedition import Expedition
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -44,9 +45,9 @@ def generate(host, seed):
 
 
 class Room:
-    def __init__(self, rows, campaign=None):
+    def __init__(self, rows, campaign=None, rules=Game):
         self.rows = rows
-        self.game = Game(rows)
+        self.game = rules(rows)
         self.invite = secrets.token_urlsafe(18)
         self.keys = [secrets.token_urlsafe(24)]
         self.lock = threading.Lock()
@@ -58,11 +59,11 @@ class Room:
     @classmethod
     def restore(cls, path):
         data = json.loads(path.read_text(encoding="utf8"))
-        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3", "frontier-4"):
+        if data["format"] not in ("frontier-1", "frontier-2", "frontier-3", "frontier-4", "expedition-1"):
             raise ValueError("Unsupported campaign format")
         state = data["game"]
         rows = [(p["x"], p["y"], p["name"]) for p in state["worlds"]]
-        room = cls(rows, path)
+        room = cls(rows, path, Expedition if data["format"] == "expedition-1" else Game)
         if data["format"] == "frontier-1":
             for p in state["worlds"]:
                 settle(p)
@@ -95,7 +96,8 @@ class Room:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf8", delete=False,
                                              dir=self.campaign.parent) as out:
                 temp = Path(out.name)
-                json.dump(dict(format="frontier-4", keys=self.keys, invite=self.invite,
+                json.dump(dict(format="expedition-1" if isinstance(self.game, Expedition) else "frontier-4",
+                               keys=self.keys, invite=self.invite,
                                game=vars(self.game)), out, allow_nan=False)
                 out.flush()
                 os.fsync(out.fileno())
@@ -125,14 +127,14 @@ class Room:
                 raise ValueError("Open your private command link")
             seat = self.keys.index(key)
             if data.get("action") == "reset" and seat == 0 and game.phase == "over":
-                self.game = game = Game(self.rows)
+                self.game = game = type(game)(self.rows)
                 game.humans = len(self.keys)
             elif data.get("action") not in ("state", "join"):
                 game.order(seat, data.get("action"), data.get("source"),
                            data.get("target"), data.get("share"))
             if data.get("action") != "state":
                 self.checkpoint()
-            return json.dumps(dict(game.snapshot(), seat=seat, key=key,
+            return json.dumps(dict(game.snapshot(seat), seat=seat, key=key,
                                    saved=self.saved_at if self.campaign else None,
                                    saveError=self.save_error,
                                    invite=self.invite if seat == 0 else None)).encode()
@@ -194,6 +196,7 @@ if __name__ == "__main__":
     parser.add_argument("--map", type=Path, help="Stars! -dm report")
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument("--campaign", type=Path, help="Create or resume a private .frontier file")
+    parser.add_argument("--conquest", action="store_true", help="Start with the previous open-map rules")
     args = parser.parse_args()
     if not 1 <= args.seed <= 32767:
         parser.error("seed must be 1..32767")
@@ -208,7 +211,7 @@ if __name__ == "__main__":
         rows = read_map(args.map) if args.map else generate(args.host.resolve(), args.seed)
         if len(set((x, y) for x, y, _ in rows)) < 4:
             parser.error("Need at least four distinct worlds")
-        room = Room(rows, args.campaign)
+        room = Room(rows, args.campaign, Game if args.conquest else Expedition)
     with ThreadingHTTPServer((args.bind, args.port), Handler) as server:
         server.room = room
         room.checkpoint()

@@ -67,3 +67,19 @@ article button{color:var(--accent);width:100%}
 #jobs button{font:12px monospace;padding:7px}
 #work{width:100%;height:8px;margin-bottom:10px;accent-color:var(--accent)}
 #yard{color:var(--accent)}
+[hidden]{display:none!important}
+#intel,#manifest{white-space:pre-line;color:var(--accent);font:12px/1.7 monospace;margin-bottom:6px}
+#intel:empty{display:none}
+#orders select,#people select,#blueprint select{width:100%;margin:6px 0}
+#people label{display:block;margin-top:12px}
+#people input{width:80%;vertical-align:middle;margin-right:14px}
+#people .row,#blueprint .row{margin-top:14px}
+#schematic{width:100%;height:100px;color:var(--accent)}
+#reports{max-height:190px;overflow:auto;font-size:13px}
+#profile,#designer{color:var(--accent)}
+@media(max-width:1370px){header small{display:none}}
+@media(max-width:1040px){header strong,header svg{display:none}header{gap:5px}header button{padding:8px}}
+#combat{width:500px;max-width:94vw}
+#battles article{margin-top:16px}
+#battles p{min-height:0}
+#transfer{margin:5px 0;font-size:12px}

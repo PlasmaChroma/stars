@@ -47,7 +47,9 @@ async function command(action, args = {}) {
             resize();
         }
         if (first || rematch) select(game.homes[game.seat]);
-        if (action === "send") message("Fleet dispatched");
+        if (["send","survey","haul","settle"].includes(action)) message("Fleet dispatched");
+        if (action === "race") $("people").close();
+        if (action === "design") $("blueprint").close();
         update();
     } catch (error) {
         message("Connection lost. Check the Frontier server.");
@@ -57,13 +59,16 @@ async function command(action, args = {}) {
     }
 }
 
+let transferring = false;
 function select(id, targeting = false) {
+    targeting ||= transferring;
+    transferring = false;
     focus = id;
     if (world(id).owner === game.seat && !targeting) {
         source = id;
         target = null;
-    } else if (id !== source) {
-        target = id;
+    } else {
+        target = id===source ? null : id;
     }
     update();
 }
@@ -137,16 +142,18 @@ function economy(p, live) {
     const seat = game.seat;
     const points = Math.floor(game.science[seat]);
     $("empire").textContent = "Empire · " + points + " RP";
-    $("colony").hidden = false;
-    const limit = p.habitat + 15 * (game.tech[p.owner]?.biology || 0);
-    $("population").textContent = Math.floor(p.population)+"M / "+limit+"M  ·  "+p.habitat+"% habitat";
-    $("growth").max = limit;
-    $("growth").value = p.population;
-    $("policy").hidden = p.owner !== seat;
-    $("policy").disabled = !live;
-    if ($("policy").value !== p.policy) $("policy").value = p.policy;
-    $("production").textContent = p.owner < 0 ? "Independent settlement" :
-        rates(p);
+    if (!game.race || p.owner===seat) {
+        $("colony").hidden = false;
+        const limit = p.habitat + 15 * (game.tech[p.owner]?.biology || 0);
+        $("population").textContent = Math.floor(p.population)+"M / "+limit+"M  ·  "+p.habitat+"% habitat";
+        $("growth").max = limit;
+        $("growth").value = p.population;
+        $("policy").hidden = p.owner !== seat;
+        $("policy").disabled = !live;
+        if ($("policy").value !== p.policy) $("policy").value = p.policy;
+        $("production").textContent = p.owner < 0 ? "Independent settlement" :
+            rates(p);
+    }
     if (!$("council").open) return;
     const owned = game.worlds.filter(w=>w.owner===seat);
     const total = key => owned.reduce((sum,w)=>sum+w[key],0);
@@ -206,7 +213,11 @@ function update() {
     const p = world(focus), a = world(source), b = world(target);
     const owned = p.owner === seat;
     if (game.tech) economy(p, live);
-    if (game.builds) production(p, live);
+    if (game.builds && (!game.race || owned)) production(p, live);
+    else if (game.race) {
+        $("yard").hidden = true;
+        $("works").close();
+    }
     $("name").textContent = p.name;
     $("owner").style.color = color(p);
     $("owner").textContent = (houses[p.owner] || "Independent") + (p.capital ? " • Capital" : "");
@@ -231,11 +242,12 @@ function update() {
     if (valid && b && a.warp) $("route").textContent += " · "+Math.round(distance)+" ly · Warp "+a.warp;
     const eta = b && Math.ceil(distance/(a.speed ?? (24+6*a.level))/(game.pace || 1));
     $("send").textContent = b && valid ? `Launch ${Math.max(0,count)} ships  ·  ${stamp(eta)}` : "Launch fleet";
+    if (game.race) expeditionPanel(a,b,p,live);
     $("houses").replaceChildren();
     houses.forEach((house,i) => {
         const owned = worlds.filter(p => p.owner === i);
         const tag = i === seat ? "YOU" : i < game.humans ? "P"+(i+1) : "AI";
-        line($("houses"), house+"  / "+tag, owned.length+(owned.length===1?" world":" worlds")+"   ✧ "+owned.filter(p=>p.capital).length, palette[i]);
+        line($("houses"), house+"  / "+tag, (game.race && i!==seat ? "Seen " : "")+owned.length+(owned.length===1?" world":" worlds")+"   ✧ "+owned.filter(p=>p.capital).length, palette[i]);
     });
     $("feed").replaceChildren();
     for (const [time,i,id] of game.events) {
@@ -243,8 +255,8 @@ function update() {
     }
     if (performance.now() > noticeUntil) {
         $("toast").textContent = {
-            lobby:seat === 0 ? "Invite friends or start solo against AI" : "Waiting for the host to start",
-            live:game.time < 9 ? "Select a target, then launch. Shift-click to reinforce." : "",
+            lobby:game.race ? "Choose your race before launch" : seat === 0 ? "Invite friends or start solo against AI" : "Waiting for the host to start",
+            live:game.race && game.time < 9 ? "Select a dim star to scout, or a bright world to settle" : game.time < 9 ? "Select a target, then launch. Shift-click to reinforce." : "",
             paused:"Simulation paused",
             over:houses[game.winner]+" controls all capitals"
         }[phase];
@@ -364,18 +376,25 @@ function draw(now) {
     if (!game) return;
     ctx.drawImage(background,0,0);
     const time = game.time + (game.phase==="live" ? Math.min(.35,(now-received)/1000)*(game.pace || 1) : 0);
+    if (game.race) {
+        for (const p of game.worlds) {
+            const range = game.beacons.includes(p.id) ? game.beaconRadius : p.owner===game.seat ? game.scan : 0;
+            if (range) ring(screenX(p),screenY(p),range*zoom,palette[game.seat]+"35");
+        }
+    }
     ctx.setLineDash([4,5]);
     for (const f of game.fleets) path(world(f.source),world(f.target),color(f)+"70");
     if (world(target)) path(world(source),world(target),"#fff5b7");
     ctx.setLineDash([]);
+    const labels = [];
     for (const p of game.worlds) {
         const x = screenX(p), y = screenY(p);
         if (x < -70 || y < -40 || x > width+70 || y > height+40) continue;
         const selected = p.id===focus || p.id===source;
         const tint = color(p), owned = p.owner>=0;
-        const radius = p.capital ? 7 : owned ? 4.5 : 1.4+p.ore*.52;
-        glow(ctx,x,y,radius*5,tint+(owned?"aa":"58"));
-        ctx.fillStyle = owned ? tint : "#b6cfde";
+        const radius = p.unknown ? 2 : p.capital ? 7 : owned ? 4.5 : 1.4+p.ore*.52;
+        if (!p.unknown) glow(ctx,x,y,radius*5,tint+(owned?"aa":"58"));
+        ctx.fillStyle = owned ? tint : p.unknown ? "#60748c" : "#ddf7ff";
         ctx.beginPath();
         ctx.arc(x,y,radius,0,Math.PI*2);
         ctx.fill();
@@ -390,20 +409,34 @@ function draw(now) {
         }
         if (selected) ring(x,y,15+Math.sin(now/260)*1.4,p.id===source?palette[game.seat]:"#ffe89d");
         if (selected || p.capital || zoom>scale*1.85 || owned) {
-            const label = (selected || p.capital || zoom>scale*1.85 ? p.name+"  " : "") + Math.floor(p.ships);
+            const label = (selected || p.capital || zoom>scale*1.85 ? p.name+"  " : "") + (p.unknown ? "?" : Math.floor(p.ships));
             ctx.font = "bold 12px system-ui";
             ctx.textAlign = "center";
+            const half = ctx.measureText(label).width / 2 + 3;
+            let yText = y+27;
+            const overlaps = () => labels.some(box=>Math.abs(box.x-x)<box.half+half && Math.abs(box.y-yText)<15);
+            if (overlaps()) yText = y-19;
+            if (overlaps() && !selected) continue;
+            labels.push({x,y:yText,half});
             ctx.lineWidth = 3;
             ctx.strokeStyle = "#06101e";
-            ctx.strokeText(label,x,y+27);
+            ctx.strokeText(label,x,yText);
             ctx.lineWidth = 1;
             ctx.fillStyle = selected ? "white" : tint;
-            ctx.fillText(label,x,y+27);
+            ctx.fillText(label,x,yText);
         }
+    }
+    for (const c of game.contacts || []) {
+        const x = screenX(c), y = screenY(c);
+        ring(x,y,6,color(c));
+        ctx.fillStyle = color(c);
+        ctx.fillRect(x-2,y-2,4,4);
+        ctx.font = "11px monospace";
+        ctx.fillText(c.ships,x+12,y-7);
     }
     for (const f of game.fleets) {
         const a = world(f.source), b = world(f.target);
-        const t = Math.min(1,(time-f.start)/(f.end-f.start));
+        const t = Math.min(1,(time-f.start)/Math.max(.001,f.end-f.start));
         ctx.save();
         ctx.translate(screenX(a)*(1-t)+screenX(b)*t,screenY(a)*(1-t)+screenY(b)*t);
         ctx.rotate(Math.atan2(a.y-b.y,b.x-a.x));
@@ -436,7 +469,7 @@ canvas.onpointermove = e => {
     if (!game) return;
     const x=e.offsetX, y=e.offsetY;
     const p = !drag && nearest(x,y);
-    $("tip").textContent = p ? p.name+" · "+Math.floor(p.ships)+" ships · "+(game.builds ? p.defense+" SDI" : p.ore+" ore") : "";
+    $("tip").textContent = p?.unknown ? p.name+" · Uncharted" : p ? p.name+" · "+Math.floor(p.ships)+" ships · "+(game.builds ? p.defense+" SDI" : p.ore+" ore") : "";
     $("tip").style.left = Math.max(0,Math.min(width-260,x+14))+"px";
     $("tip").style.top = Math.max(0,y-44)+"px";
     if (drag) {
@@ -461,7 +494,10 @@ $("home").onclick = () => center(game.homes[game.seat]);
 $("plus").onclick = () => magnify(1.4);
 $("minus").onclick = () => magnify(1/1.4);
 $("share").oninput = update;
-$("send").onclick = () => command("send",{source,target,share:Number($("share").value)});
+$("send").onclick = () => {
+    const action = game.race ? $("mission").value : "send";
+    command(action,{source,target,share:action==="send" ? Number($("share").value) : $("cargo").value});
+};
 $("rally").onclick = () => command("rally",{source:focus});
 $("forge").onclick = () => command("forge",{source:focus});
 $("pace").onchange = () => command("pace",{target:Number($("pace").value)});
@@ -485,3 +521,143 @@ if (key) {
         if (game) setInterval(()=>command("state"),300);
     });
 } else message("Open the private link from the server terminal.");
+
+const axes = ["gravity","heat","radiation"];
+const slots = ["hull","weapon","screen","stance"];
+for (const id of axes) {
+    $(id).oninput = () => $(id).nextElementSibling.value = $(id).value;
+}
+$("profile").onclick = () => {
+    axes.forEach((id,i)=> {
+        $(id).value = game.race.ideal[i];
+        $(id).oninput();
+    });
+    $("trait").value = game.race.trait;
+    $("people").showModal();
+};
+$("adopt").onclick = () => command("race",{target:{
+    ideal:axes.map(id=>Number($(id).value)),trait:$("trait").value
+}});
+function schematic() {
+    const heavy = $("hull").value==="cruiser";
+    $("bubble").style.visibility = $("screen").value==="shield" ? "visible" : "hidden";
+    $("wing").style.strokeWidth = heavy ? 4 : 1;
+    $("wing").setAttribute("transform",heavy ? "" : "translate(40 21.6) scale(.75 .6)");
+    $("guns").style.strokeDasharray = $("weapon").value==="laser" ? "none" : "10 5";
+    $("designNote").textContent = $("weapon").value==="laser" ?
+        "Lasers benefit from rushing into close range." : "Torpedoes benefit from keeping distance.";
+}
+for (const id of slots) $(id).onchange = schematic;
+$("designer").onclick = () => {
+    for (const id of slots) $(id).value = game.design[id];
+    schematic();
+    $("blueprint").showModal();
+};
+$("refit").onclick = () => command("design",{target:Object.fromEntries(slots.map(id=>[id,$(id).value]))});
+$("mission").onchange = $("cargo").onchange = update;
+$("stop").onclick = () => command("stop",{source});
+const tasks = {survey:"Deploy scout beacon", settle:"Found colony", send:"Dispatch fleet",
+               haul:"Send freighter", route:"Supply every 12s"};
+
+function expeditionPanel(a,b,p,live) {
+    const own = p.owner===game.seat;
+    const valid = a.owner===game.seat;
+    $("historyBattle").disabled = !game.battles.length;
+    $("historyBattle").textContent = "Battle reports · "+game.battles.length;
+    $("transfer").disabled = !valid;
+    $("transfer").textContent = transferring ? "Click a friendly world · Cancel" : "Choose friendly destination";
+    const lobby = game.phase==="lobby";
+    for (const id of ["designer","profile","orders","signals"]) $(id).hidden = false;
+    for (const id of [...axes,"trait","adopt"]) $(id).disabled = !lobby;
+    $("refit").disabled = !lobby && !live;
+    $("colony").hidden = !own;
+    $("forge").hidden = $("rally").hidden = !own;
+    $("intel").textContent = p.unknown ? "Send a scout to reveal nearby worlds." :
+        "Gravity / Temp / Rad  "+p.env.join(" · ")+"\n"+
+        (own ? Math.floor(p.fuel)+" / 200 fuel" : "Fit "+p.habitat+"% · Fe/B/Ge "+p.concentration.join("/")+"%");
+    if (!own) {
+        $("owner").textContent = p.unknown ? "Uncharted" : p.owner<0 ? "Uninhabited" :
+            game.houses[p.owner]+(p.capital ? " · Capital" : "");
+        $("stats").textContent = p.unknown || p.owner<0 ? "" :
+            Math.floor(p.ships)+" ships · "+p.defense+" SDI · "+Math.floor(p.population)+"M";
+    }
+    const friendly = b?.owner===game.seat;
+    $("transfer").hidden = !game.worlds.some(w=>w.owner===game.seat && w.id!==source);
+    const choices = !b || b.unknown ? ["survey"] : friendly ? ["haul","route","send"] :
+        b.owner===-1 ? ["settle","survey"] : ["send","survey"];
+    const menu = $("mission");
+    const signature = [source,target,...choices].join();
+    if (menu.dataset.signature!==signature) {
+        menu.dataset.signature = signature;
+        menu.replaceChildren(...choices.map(k=>new Option(tasks[k],k)));
+    }
+    const task = menu.value, military = task==="send";
+    $("share").parentElement.hidden = !military;
+    $("cargo").hidden = !["haul","route"].includes(task);
+    $("stop").hidden = !a.route;
+    $("stop").disabled = !live;
+    if (a.route) $("stop").textContent = "Stop "+a.route[1]+" → "+world(a.route[0]).name;
+    $("reports").replaceChildren(...game.reports.map(([t,text])=>{
+        const entry = document.createElement("p");
+        entry.textContent = stamp(t)+" · "+text;
+        return entry;
+    }));
+    const ready = valid && b && b!==a;
+    menu.disabled = !ready;
+    $("send").disabled = !live || !ready;
+    $("manifest").textContent = "";
+    if (!ready) {
+        $("send").textContent = "Select destination";
+        return;
+    }
+    const ly = Math.hypot(a.x-b.x,a.y-b.y);
+    const cruiser = military && game.design.hull==="cruiser";
+    const speed = a.speed*(task==="survey" ? 1.5 : cruiser ? .8 : 1);
+    const eta = Math.ceil(ly/speed/game.pace);
+    const requested = military ? Math.max(0,Math.min(Math.floor(a.ships)-1,Math.floor(a.ships*Number($("share").value)/100))) : 1;
+    const capacity = Math.max(0,(Math.floor(a.fuel)-Math.ceil(ly/10))*100);
+    const ships = military ? Math.min(requested,capacity) : 1;
+    const fuel = Math.ceil(ly/10)+Math.ceil(Math.max(1,ships)/100);
+    const extras = task==="settle" ? " · 5M + 4 Fe + 4 Ge" : cruiser ? " · "+Math.ceil(ships/5)+" Fe" : "";
+    $("manifest").textContent = ships+(ships===1?" hull · ":" hulls · ")+fuel+"/"+Math.floor(a.fuel)+" fuel"+extras+(ships<requested?" · fuel limit":"");
+    $("send").textContent = (task==="route" ? "Set route" : "Launch")+" · "+stamp(eta);
+    const needs = task==="settle" ? [4,0,4] : cruiser ? [Math.ceil(ships/5),0,0] :
+        task==="haul" ? ["ironium","boranium","germanium"].map(k=>k===$("cargo").value?10:0) : [];
+    const shortage = materials.filter((_,i)=>a.minerals[i]<needs[i]);
+    if (shortage.length || ((task==="settle" || (task==="haul" && $("cargo").value==="people")) && a.population<6)) {
+        $("send").disabled = true;
+        $("send").textContent = shortage.length ? "Need "+shortage.join(", ") : "Need 6M population";
+    }
+    if (task!=="route" && (ships<1 || a.ships<ships+1 || a.fuel<fuel)) {
+        $("send").disabled = true;
+        $("send").textContent = a.fuel<fuel ? "Refueling" : "Need spare hull";
+    }
+}
+
+$("transfer").onclick = () => {
+    transferring = !transferring;
+    update();
+};
+$("dismiss").onclick = () => $("combat").close();
+$("historyBattle").onclick = () => {
+    const entries = $("battles");
+    entries.replaceChildren();
+    for (const battle of game.battles) {
+        const box = document.createElement("article");
+        const heading = document.createElement("h3");
+        heading.textContent = stamp(battle.time)+" · "+world(battle.site).name;
+        box.append(heading);
+        for (const [seat,design] of [[battle.attacker,battle.attack],[battle.defender,battle.guard]]) {
+            const fleet = document.createElement("p");
+            fleet.style.color = palette[seat];
+            fleet.textContent = game.houses[seat]+" · "+slots.map(k=>design[k]).join(" / ");
+            box.append(fleet);
+        }
+        line(box, "Attack / Guard",battle.initial.join(" / "),"white");
+        line(box, "Intercepted by SDI",battle.intercepted,"#ffbf78");
+        battle.rounds.forEach((pair,i)=>line(box,
+            i===battle.rounds.length-1 ? "After close combat" : "Volley "+(i+1),pair.join(" / "),"white"));
+        entries.append(box);
+    }
+    $("combat").showModal();
+};

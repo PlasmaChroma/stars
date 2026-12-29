@@ -2,7 +2,9 @@
 
 A real-time conquest experiment for one to four commanders. A match starts
 with a Stars! galaxy and four capitals. Hold all four at once to win.
-Unclaimed seats play automatically. All ships and systems are visible.
+Unclaimed seats play automatically. New games use Expedition rules with
+limited visibility. Use `--conquest` for the earlier open-map mode. Existing
+campaigns resume with their original mode regardless of that switch.
 
 ## Run from the repository root
 
@@ -63,6 +65,38 @@ Only the host can start, pause, resume and request a rematch. The simulation
 continues if a tab closes. Seats persist through rematches. Start a fresh room to clear seats. This prototype uses plain HTTP and bearer links.
 Keep it off the public internet. It has no accounts, encryption or disconnected player replacement.
 
+## Expedition
+
+Choose **Race** in the lobby. Gravity, temperature and radiation ideals
+set your home environment. Other worlds lose one point of habitat per
+two points of combined mismatch, down to 10%. Engineers add 20% production,
+Scholars add 40% research, and Navigators double fuel recovery.
+
+1. **Explore.** Your colonies scan 95 ly. Dim stars reveal only names and
+   coordinates. Select one and launch a scout. The hull becomes a permanent
+   beacon scanning 120 ly at the destination. Colored points with ship counts
+   show enemy contacts inside scanner coverage. Their orders stay private.
+2. **Settle.** Select an uninhabited world in range of your sensors.
+   A colony mission consumes one hull, 5M people, 4 ironium and 4 germanium.
+   Its landing kit starts two mines. If another house settles first you lose
+   the expedition. A friendly arrival joins the colony instead.
+3. **Supply.** Select your source, then Shift-click a friendly destination
+   or use **Choose friendly destination**. Send one hull with 10 kt of a
+   mineral or 5M people. The hull joins the destination fleet. One standing
+   route per source retries every 12 simulation seconds while supplies last.
+   A shipment already in flight is lost if the destination falls. Arriving
+   population above local capacity is lost. Every launch needs one hull
+   left on guard, one fuel per 10 ly plus one per 100 hulls, rounded up.
+   Fuel regenerates at 2 units/s to a maximum of 200.
+4. **Fight.** Choose **Shipyard** to set your standard combat loadout.
+   Frigates travel at full speed. Cruisers have 25% more firepower, fly
+   20% slower and require one ironium per five hulls launched. The current
+   design defends your planets. Launched fleets keep their original design.
+   Lasers counter armor and torpedoes counter shields. Each side choosing
+   Kite adds one long-range exchange before close combat. Open **Battle
+   reports** under the mission log to review both designs and round losses.
+   These are automatic battles with one active blueprint per house.
+
 ## Play
 
 The host can change the clock between ¼×, ½× (default) and 1×. Production,
@@ -75,9 +109,9 @@ Fleets already in flight keep their scheduled arrival on the simulation clock.
 1. Start at your ringed capital. Drag the map to pan and scroll to zoom.
    Point at a system to inspect its garrison and ore. **Home** centers on
    your original capital. **Fit** returns to the full map.
-2. Click one of your worlds, then an independent or enemy world. Adjust the
+2. Click one of your worlds, then an enemy world. Adjust the
    fleet share and launch. Shift-click a friendly destination to reinforce.
-   At least one ship stays behind. After SDI interception each ship cancels one defender. An
+   At least one ship stays behind. In Conquest, after SDI interception each ship cancels one defender. An
    attacker needs surviving ships to take a world. Defenders keep growing
    in transit, so allow a margin. Click a capture in the feed to locate it.
 3. At 100M people with balanced production, unmodified colonies can produce 0.35 ships per second and capitals 0.9 if supplied.
@@ -119,7 +153,7 @@ and the generic ship recipe are Frontier adaptations.
 Open **Empire** to rank colonies by population or output. Click a row to
 center the map there. The game keeps running while the council is open.
 
-Capitals start at 100 million people, other worlds at 10 million. Once you
+Capitals start at 100 million people. Other worlds begin empty in Expedition and at 10 million in Conquest. Once you
 control a world, its population grows by up to a million per second. A 60%
 habitat grows by 0.6 million per second to a base limit of 60 million.
 Population in millions determines the workforce multiplier for ship and ore
@@ -149,7 +183,8 @@ at roughly ten ticks per second and returns snapshots. Clients poll every
 
 Classic turns sequence movement, production, waypoints and other operations
 in `FGenerateTurn` in `turn.c`. Frontier has its own economy, AI and combat
-in `game.py`. It does not run classic turns in a timer, read a saved empire,
-or implement classic ship designs, diplomacy, research or fog of war.
+in `game.py` and `expedition.py`. The new rules adapt concepts from the
+original game. Classic empires, exact ship designs and diplomacy are outside
+this mode.
 Classic regression fixtures cover the unchanged C engine. Frontier's tests
 exercise the new rules independently.

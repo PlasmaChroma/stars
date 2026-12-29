@@ -8,6 +8,11 @@ produce different results from a 2.6j host for the same turn.
 
 ### Added
 
+- New Frontier matches use Expedition rules with player-specific scans,
+  colony ships, freighters, fuel, supply routes, configurable races and
+  fleet loadouts with battle reports. Existing saves keep their mode.
+  Use `--conquest` to start with the previous rules.
+
 - Frontier v4 adds local ironium, boranium and germanium, staffed mines
   and factories, and queued planetary defenses. Shipbuilding consumes
   local minerals and shares industrial capacity with construction.

@@ -15,6 +15,8 @@
   </svg>
   <strong>FRONTIER</strong><small>STARS! &nbsp; / &nbsp; LIVE COMMAND</small>
   <div class="spacer"></div>
+  <button id="profile" hidden>Race</button>
+  <button id="designer" hidden>Shipyard</button>
   <button id="empire" hidden>Empire</button><span id="ore"></span><span id="clock"></span>
   <select id="pace" aria-label="Simulation speed" hidden>
     <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option>
@@ -32,6 +34,7 @@
   <section>
     <label>01 &nbsp; / &nbsp; SYSTEM INTEL</label>
     <div id="portrait"><canvas id="planet"></canvas><div><h1 id="name"></h1><span id="owner"></span></div></div>
+    <div id="intel"></div>
     <div id="stats"></div>
     <div id="colony" hidden>
       <div id="population"></div><progress id="growth" aria-label="Population capacity"></progress>
@@ -49,6 +52,15 @@
   </section>
   <section>
     <label>02 &nbsp; / &nbsp; FLEET ORDERS</label>
+    <div id="orders" hidden>
+      <button id="transfer">Choose friendly destination</button>
+      <select id="mission" aria-label="Mission"></select>
+      <select id="cargo" aria-label="Cargo">
+        <option value="ironium">10 kt ironium</option><option value="boranium">10 kt boranium</option>
+        <option value="germanium">10 kt germanium</option><option value="people">5M people</option>
+      </select>
+      <div id="manifest"></div><button id="stop" hidden>Stop supply route</button>
+    </div>
     <p id="route"></p>
     <div class="row"><input type="range" min="5" max="100" value="60" step="5" id="share" aria-label="Fleet share"><output id="percent"></output></div>
     <button id="send" class="primary">Launch</button>
@@ -58,8 +70,45 @@
     <p>Hold all four capitals to win.</p>
     <div id="houses"></div>
   </section>
+  <section id="signals" hidden><label>MISSION LOG</label><button id="historyBattle">Battle reports</button><div id="reports"></div></section>
   <section><label>04 &nbsp; / &nbsp; CAPTURES</label><div id="feed"></div></section>
 </aside>
+<dialog id="combat">
+  <div class="row"><label>BATTLE ARCHIVE</label><div class="spacer"></div><button id="dismiss">Close</button></div>
+  <div id="battles"></div>
+</dialog>
+<dialog id="people">
+  <label>FOUNDING CHARTER</label><h2>Define your race</h2>
+  <p>Set the ideal conditions for your homeworld. Other planets grow more slowly as their environments diverge. Each axis uses a 0–100 scale.</p>
+  <label for="gravity">Gravity</label><input id="gravity" type="range" min="0" max="100"><output></output>
+  <label for="heat">Temperature</label><input id="heat" type="range" min="0" max="100"><output></output>
+  <label for="radiation">Radiation</label><input id="radiation" type="range" min="0" max="100"><output></output>
+  <select id="trait" aria-label="Economic trait">
+    <option value="engineers">Engineers · +20% shipyard work</option>
+    <option value="scholars">Scholars · +40% research</option>
+    <option value="navigators">Navigators · double fuel recovery</option>
+  </select>
+  <div class="row"><button id="adopt" class="primary">Adopt before start</button><button onclick="this.closest('dialog').close()">Close</button></div>
+</dialog>
+<dialog id="blueprint">
+  <label>FLEET DESIGN</label><h2>Standard loadout</h2>
+  <svg viewBox="0 0 320 108" id="schematic" aria-label="Ship schematic">
+    <g fill="#162c42" stroke="currentColor" stroke-width="1.5">
+      <ellipse id="bubble" cx="160" cy="54" rx="140" ry="49" fill="none" stroke-dasharray="6 4"/>
+      <path id="wing" d="M75 54L46 12L176 38L176 70L46 96Z"/>
+      <path d="M65 42L170 30L284 54L170 78L65 66L87 54Z"/>
+      <path d="M101 54L185 44L212 54L185 64Z" fill="currentColor"/>
+      <path id="guns" d="M120 35H236M120 73H236"/>
+    </g>
+  </svg>
+  <select id="hull" aria-label="Hull"><option value="frigate">Frigate · full speed</option><option value="cruiser">Cruiser · +25% power, −20% speed</option></select>
+  <select id="weapon" aria-label="Weapon"><option value="laser">Laser · effective against armor</option><option value="torpedo">Torpedo · effective against shields</option></select>
+  <select id="screen" aria-label="Defense"><option value="shield">Shield · resists lasers</option><option value="armor">Armor · resists torpedoes</option></select>
+  <select id="stance" aria-label="Tactics"><option value="rush">Rush · close range</option><option value="kite">Kite · fight at distance</option></select>
+  <p id="designNote"></p>
+  <p>Applies to future combat launches and home defense. Cruisers cost 1 ironium per five ships launched. Fleets in transit keep their loadout.</p>
+  <div class="row"><button id="refit" class="primary">Apply design</button><button onclick="this.closest('dialog').close()">Close</button></div>
+</dialog>
 <dialog id="works">
   <div class="row"><label>PLANETARY PRODUCTION</label><div class="spacer"></div><button id="done">Map</button></div>
   <h2 id="site"></h2>
