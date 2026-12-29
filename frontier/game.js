@@ -434,17 +434,44 @@ function ring(x,y,r,tint) {
     ctx.stroke();
 }
 
+// Fill the union once so overlapping scanners never wash out the starfield.
+const coverage = document.createElement("canvas");
+let coverageKey;
+function drawCoverage() {
+    const beacons = new Set(game.beacons);
+    const scans = game.worlds.filter(p=>p.owner===game.seat || beacons.has(p.id));
+    const key = [canvas.width,canvas.height,width,height,cx,cy,zoom,game.scan,game.beaconRadius,
+        ...scans.map(p=>beacons.has(p.id) ? -p.id-1 : p.id)].join();
+    if (key !== coverageKey) {
+        coverageKey = key;
+        coverage.width = canvas.width;
+        coverage.height = canvas.height;
+        const c = coverage.getContext("2d");
+        c.setTransform(ctx.getTransform());
+        const area = new Path2D();
+        for (const p of scans) {
+            const r = (beacons.has(p.id) ? game.beaconRadius : game.scan)*zoom;
+            const x = screenX(p), y = screenY(p);
+            area.moveTo(x+r,y);
+            area.arc(x,y,r,0,2*Math.PI);
+        }
+        c.shadowColor = "#44dbca45";
+        c.shadowBlur = 12*devicePixelRatio;
+        c.fillStyle = "#27b9b52b";
+        c.fill(area);
+        c.shadowBlur = 0;
+        c.strokeStyle = "#81eee637";
+        c.stroke(area);
+    }
+    ctx.drawImage(coverage,0,0,width,height);
+}
+
 function draw(now) {
     requestAnimationFrame(draw);
     if (!game) return;
     ctx.drawImage(background,0,0);
     const time = game.time + (game.phase==="live" ? Math.min(.35,(now-received)/1000)*(game.pace || 1) : 0);
-    if (game.race) {
-        for (const p of game.worlds) {
-            const range = game.beacons.includes(p.id) ? game.beaconRadius : p.owner===game.seat ? game.scan : 0;
-            if (range) ring(screenX(p),screenY(p),range*zoom,palette[game.seat]+"35");
-        }
-    }
+    if (game.race) drawCoverage();
     ctx.setLineDash([4,5]);
     // Use the same position for the course and the hull, including during zoom.
     const positions = game.fleets.map(f=>{
