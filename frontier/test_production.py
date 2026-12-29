@@ -52,6 +52,26 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.g.order(0, "build", 0, "mine")
 
+    def test_population_limits_include_orders(self):
+        self.p.update(population=10, mine=1, factory=1)
+        for item in ("mine", "factory", "defense"):
+            self.g.order(0, "build", 0, item)
+            with self.assertRaises(ValueError):
+                self.g.order(0, "build", 0, item)
+        self.p["population"] = 11
+        self.g.order(0, "build", 0, "defense")
+        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseLimit"], 2)
+        self.p["population"] = 145
+        self.assertEqual(self.g.snapshot()["worlds"][0]["defenseLimit"], 10)
+
+    def test_idle_defenses_reactivate(self):
+        self.p.update(population=5, defense=3, ships=20)
+        self.g.arrive(dict(target=0, owner=1, ships=6))
+        self.assertEqual((self.p["defense"], self.p["ships"]), (2, 17))
+        self.p["population"] = 20
+        self.g.arrive(dict(target=0, owner=1, ships=6))
+        self.assertEqual((self.p["defense"], self.p["ships"]), (0, 17))
+
     def test_sdi_and_capture(self):
         self.p.update(ships=3, defense=2)
         self.g.order(0, "build", 0, "factory")

@@ -2,6 +2,7 @@
 
 from math import ceil
 
+import production
 from game import Game, HOUSES, distance, output
 
 TRAITS = ("engineers", "scholars", "navigators")
@@ -233,8 +234,7 @@ class Expedition(Game):
         else:
             defender = b["owner"]
             attack, guard = f["design"], self.designs[defender]
-            intercepted = min(f["ships"], b["defense"] * 3)
-            b["defense"] -= (intercepted + 2) // 3
+            intercepted = production.intercept(b, f["ships"])
             survivors, garrison, rounds = engagement(f["ships"] - intercepted, b["ships"], attack, guard)
             result = "fell" if survivors > 0 else "held"
             for player in (seat, defender):

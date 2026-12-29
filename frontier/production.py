@@ -1,5 +1,7 @@
 """Real-time adaptation of Stars! mineral extraction and planet production."""
 
+from math import ceil
+
 # Ironium, boranium, germanium, work. Installation costs follow produce.c
 # with default race settings and data/parts/planetary.yaml for SDI.
 COSTS = {
@@ -22,6 +24,19 @@ def operators(p):
     return max(2, int(p["population"] / 5))
 
 
+def defense_limit(p):
+    # Like CMaxOperableDefenses, round partial crews up. Frontier uses
+    # millions of people and a ten-battery ceiling.
+    return min(10, ceil(p["population"] / 10))
+
+
+def intercept(p, ships):
+    active = min(p["defense"], defense_limit(p))
+    intercepted = min(ships, active * 3)
+    p["defense"] -= (intercepted + 2) // 3
+    return intercepted
+
+
 def extraction(p):
     # Continuous counterpart of EstMineralsMined. A mining cycle takes 1s.
     mines = min(p["mine"], operators(p))
@@ -41,7 +56,7 @@ def enqueue(p, item):
         raise ValueError("Unknown installation")
     if len(p["queue"]) >= 20:
         raise ValueError("Production queue full")
-    limit = 10 if item == "defense" else operators(p)
+    limit = defense_limit(p) if item == "defense" else operators(p)
     if p[item] + p["queue"].count(item) >= limit:
         raise ValueError("Installation limit reached")
     p["queue"].append(item)

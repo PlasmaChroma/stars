@@ -8,6 +8,9 @@ produce different results from a 2.6j host for the same turn.
 
 ### Changed
 
+- Frontier defense crews now scale with population up to ten SDI batteries.
+  Unstaffed defenses stay installed but cannot intercept attacks.
+
 - Frontier ships take 25 work per hull, up from 5. This reduces maximum
   ship production by 80% in both modes. Mineral costs and construction
   times for mines, factories and defenses stay the same.

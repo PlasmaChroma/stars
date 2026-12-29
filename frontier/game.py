@@ -82,7 +82,8 @@ class Game:
 
     def snapshot(self, seat=None):
         worlds = [dict(p, **output(p, self.tech[p["owner"]]),
-                       yieldRates=production.extraction(p), operators=production.operators(p)) if p["owner"] >= 0 else p
+                       yieldRates=production.extraction(p), operators=production.operators(p),
+                       defenseLimit=production.defense_limit(p)) if p["owner"] >= 0 else p
                   for p in self.worlds]
         return dict(worlds=worlds, builds=production.COSTS, tech=self.tech, science=self.science, costs=TECH_COST,
                     homes=self.homes, houses=HOUSES,
@@ -187,7 +188,7 @@ class Game:
                     self.order(seat, "build", p["id"], "mine")
                 elif p["factory"] < min(4, production.operators(p)) and production.available(p, "factory"):
                     self.order(seat, "build", p["id"], "factory")
-                elif p["capital"] and p["defense"] < 5 and production.available(p, "defense"):
+                elif p["capital"] and p["defense"] < min(5, production.defense_limit(p)) and production.available(p, "defense"):
                     self.order(seat, "build", p["id"], "defense")
         if self.stock[seat] >= PRICE:
             sites = [p for p in owned if p["level"] < 2]
@@ -227,8 +228,7 @@ class Game:
             b["ships"] += f["ships"]
         else:
             # Each SDI battery intercepts up to three attackers once.
-            intercepted = min(b["defense"] * 3, f["ships"])
-            b["defense"] -= (intercepted + 2) // 3
+            intercepted = production.intercept(b, f["ships"])
             b["ships"] -= f["ships"] - intercepted
             if b["ships"] < 0:
                 if b["owner"] >= 0 and self.rally[b["owner"]] == b["id"]:
